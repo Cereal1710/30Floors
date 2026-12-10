@@ -9,6 +9,7 @@ import {
   saveExternalLogin,
   saveSessionToAccount
 } from '../core/accountStore';
+import { apiAuthUsername, apiLoadGame, apiSaveGame, setApiToken } from '../core/cloudApi';
 import { loginWithRealApple, loginWithRealGoogle } from '../core/realAuth';
 import { GameState } from '../types';
 
@@ -81,6 +82,9 @@ export class AccountOverlay {
   public autoSaveToAccount(state: GameState): void {
     if (!this.currentUser) return;
     saveSessionToAccount(this.currentUser.id, state);
+    if (this.currentUser.provider === 'username') {
+      void apiSaveGame(state);
+    }
   }
 
   private render(): void {
@@ -132,8 +136,12 @@ export class AccountOverlay {
           this.render();
         }
       });
-      document.getElementById('acc-login-user')?.addEventListener('click', () => {
-        const res = loginOrRegisterUsername(usernameEl.value, passEl.value, false);
+      document.getElementById('acc-login-user')?.addEventListener('click', async () => {
+        this.setStatus('Đang đăng nhập...');
+        const apiRes = await apiAuthUsername(usernameEl.value, passEl.value, false);
+        const res = apiRes.offline
+          ? loginOrRegisterUsername(usernameEl.value, passEl.value, false)
+          : apiRes;
         this.setStatus(res.message, !res.ok);
         if (res.ok && res.user) {
           this.currentUser = res.user;
@@ -141,8 +149,12 @@ export class AccountOverlay {
           this.render();
         }
       });
-      document.getElementById('acc-reg-user')?.addEventListener('click', () => {
-        const res = loginOrRegisterUsername(usernameEl.value, passEl.value, true);
+      document.getElementById('acc-reg-user')?.addEventListener('click', async () => {
+        this.setStatus('Đang đăng ký...');
+        const apiRes = await apiAuthUsername(usernameEl.value, passEl.value, true);
+        const res = apiRes.offline
+          ? loginOrRegisterUsername(usernameEl.value, passEl.value, true)
+          : apiRes;
         this.setStatus(res.message, !res.ok);
         if (res.ok && res.user) {
           this.currentUser = res.user;
@@ -171,19 +183,40 @@ export class AccountOverlay {
 
     const codeEl = document.getElementById('acc-code') as HTMLInputElement;
 
-    document.getElementById('acc-save')?.addEventListener('click', () => {
+    document.getElementById('acc-save')?.addEventListener('click', async () => {
       if (!this.currentUser) return;
       const st = this.bridge.getSessionToSave();
       if (!st) {
         this.setStatus('Chưa có phiên chơi nào đang mở hoặc đã lưu trên máy!', true);
         return;
       }
-      const res = saveSessionToAccount(this.currentUser.id, st);
-      this.setStatus(res.message, !res.ok);
+      const localRes = saveSessionToAccount(this.currentUser.id, st);
+      if (this.currentUser.provider === 'username') {
+        this.setStatus('Đang lưu lên server...');
+        const cloudRes = await apiSaveGame(st);
+        if (!cloudRes.offline) {
+          this.setStatus(cloudRes.message, !cloudRes.ok);
+          return;
+        }
+      }
+      this.setStatus(localRes.message, !localRes.ok);
     });
 
-    document.getElementById('acc-load')?.addEventListener('click', () => {
+    document.getElementById('acc-load')?.addEventListener('click', async () => {
       if (!this.currentUser) return;
+      if (this.currentUser.provider === 'username') {
+        this.setStatus('Đang tải từ server...');
+        const cloudRes = await apiLoadGame();
+        if (!cloudRes.offline) {
+          this.setStatus(cloudRes.message, !cloudRes.ok);
+          if (cloudRes.ok && cloudRes.state) {
+            saveSessionToAccount(this.currentUser.id, cloudRes.state);
+            this.bridge.applyLoadedSession(cloudRes.state);
+            this.backdrop?.classList.remove('open');
+          }
+          return;
+        }
+      }
       const res = loadSessionFromAccount(this.currentUser.id);
       this.setStatus(res.message, !res.ok);
       if (res.ok && res.state) {
@@ -221,6 +254,7 @@ export class AccountOverlay {
 
     document.getElementById('acc-logout')?.addEventListener('click', () => {
       logoutAccount();
+      setApiToken(null);
       this.currentUser = null;
       this.updateButtonLabel();
       this.setStatus('Đã đăng xuất.');
