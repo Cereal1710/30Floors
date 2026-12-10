@@ -1,9 +1,15 @@
-import { DOOR_MAX_HP } from '../config';
+import { DOOR_MAX_HP, HOTEL_OFFSET_TILES, HOTEL_ROOF_FLOOR, TILE_SIZE } from '../config';
 import { GameData, GameState, RecipeDef } from '../types';
 import { addItem, countItem, removeItem } from './inventory';
 
 export function isNearHomeStove(state: GameState): boolean {
-  return state.player.floor === 30 && state.player.x >= 20 && state.player.x <= 150;
+  const atHomeStove = state.player.floor === 30 && state.player.x >= 20 && state.player.x <= 150;
+  const hotelStartPx = HOTEL_OFFSET_TILES * TILE_SIZE;
+  const atBaseStove =
+    state.player.floor === HOTEL_ROOF_FLOOR &&
+    state.player.x >= hotelStartPx + 220 &&
+    state.player.x <= hotelStartPx + 360;
+  return atHomeStove || atBaseStove;
 }
 
 export function isNearHomeDoor(state: GameState): boolean {

@@ -128,11 +128,14 @@ export type RoomKind =
   | 'utility'
   | 'locked_vault'
   | 'roof_hatch'
-  | 'npc_room';
+  | 'npc_room'
+  | 'hotel_room'
+  | 'hotel_warehouse';
 
 export interface RoomData {
   id: string;
-  floor: number; // 23..30 (31 = roof)
+  floor: number; // 1..30 (31 = main roof, 21 hotel = survivor base)
+  building?: 'main' | 'hotel';
   name: string;
   kind: RoomKind;
   xStart: number; // tile index
@@ -153,6 +156,8 @@ export interface ZombieState {
   x: number;
   y: number;
   floor: number;
+  building?: 'main' | 'hotel';
+  confinedRoomId?: string;
   hp: number;
   maxHp: number;
   facing: -1 | 1;
@@ -240,6 +245,11 @@ export interface NpcState {
   role: string;
   floor: number;
   x: number;
+  facing?: -1 | 1;
+  wanderTimer?: number;
+  wanderDir?: -1 | 0 | 1;
+  building?: 'main' | 'hotel';
+  location?: 'world' | 'home' | 'hotel_base';
   recruited: boolean;
   alive: boolean;
   hunger: number;
@@ -287,6 +297,7 @@ export interface GameState {
     starveDays: number;
     dehydrateDays: number;
     flashlightOn: boolean;
+    headlampOn?: boolean;
     batteryCharge: number; // 0..100
     selectedSlot: number;
     attackCooldown: number;
@@ -308,6 +319,15 @@ export interface GameState {
     bellTrapActive: boolean;
     rainCollector: null | { container: 'bottle_empty' | 'bucket'; waterUnits: number };
     restBedsBuilt: number;
+  };
+  hotel: {
+    lockers: (ItemStack | null)[][]; // 8 lockers x 120 slots
+  };
+  policeChest?: (ItemStack | null)[];
+  hanhQuest?: {
+    itemId: string;
+    count: number;
+    completedCount: number;
   };
   roof: {
     furnaceBurnSeconds: number;
@@ -377,6 +397,7 @@ export interface KeyBindings {
   flashlight: string;
   use: string;
   inventory: string;
+  map: string;
 }
 
 export interface SettingsState {

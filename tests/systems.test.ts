@@ -53,20 +53,35 @@ describe('Tầng 30 MVP core systems', () => {
     expect(state.flags.roofUnlocked).toBe(true);
     expect(state.maxDays).toBe(30);
     expect(data.items.key_roof).toBeUndefined();
-    expect(state.npcs.length).toBe(10);
-    expect(state.npcs.every((n) => n.floor >= 10 && n.floor <= 28)).toBe(true);
-    expect(state.npcs.every((n) => n.floor > 5)).toBe(true);
-    // Every NPC spawns inside a closed room so zombies cannot attack them at spawn
-    for (const npc of state.npcs) {
+    expect(state.npcs.length).toBe(25);
+    const mainNpcs = state.npcs.filter((n) => (n.building ?? 'main') === 'main');
+    const hotelHallNpcs = state.npcs.filter(
+      (n) => n.building === 'hotel' && n.location === 'world'
+    );
+    const hotelBaseNpcs = state.npcs.filter((n) => n.location === 'hotel_base');
+    expect(mainNpcs.length).toBe(10);
+    expect(hotelHallNpcs.length).toBe(10);
+    expect(hotelBaseNpcs.length).toBe(5);
+    expect(
+      mainNpcs.every((n) => (n.id === 'npc_hanh' ? n.floor === 29 : n.floor >= 10 && n.floor <= 28))
+    ).toBe(true);
+    expect(state.hanhQuest).toBeDefined();
+    expect(hotelHallNpcs.every((n) => n.floor >= 2 && n.floor <= 20)).toBe(true);
+    expect(hotelBaseNpcs.every((n) => n.floor === 21)).toBe(true);
+    // Every main-building NPC spawns inside a closed room so zombies cannot attack them at spawn
+    for (const npc of mainNpcs) {
       const room = getRoomAt(state, npc.floor, npc.x);
       expect(room).not.toBeNull();
       expect(state.openDoors[room!.id]).toBe(false);
     }
     expect(state.home.storage.length).toBe(200);
+    expect(state.hotel.lockers.length).toBe(8);
+    expect(state.hotel.lockers.every((l) => l.length === 120)).toBe(true);
 
     expect(countItem(state.player.inventory, 'pistol')).toBe(1);
     expect(countItem(state.player.inventory, 'ammo_pistol')).toBe(17);
     expect(state.rooms.f1_101.loot.some((s) => s.id === 'shotgun')).toBe(true);
+    expect(state.rooms.f1_101.loot.some((s) => s.id === 'headlamp')).toBe(true);
 
     const allLootIds = Object.values(state.rooms).flatMap((r) => r.loot.map((s) => s.id));
     expect(allLootIds).toContain('bolt_cutter');
@@ -251,7 +266,7 @@ describe('Tầng 30 MVP core systems', () => {
 
   it('keeps NPCs safe behind closed doors at spawn, then lets zombies attack once door opens', () => {
     const state = createNewGameState(data, 777, 'normal');
-    const npc = state.npcs[0];
+    const npc = state.npcs.find((n) => (n.building ?? 'main') === 'main' && n.floor <= 28)!;
     const npcRoom = getRoomAt(state, npc.floor, npc.x)!;
     expect(npcRoom).toBeTruthy();
     expect(state.openDoors[npcRoom.id]).toBe(false);
@@ -300,5 +315,49 @@ describe('Tầng 30 MVP core systems', () => {
     expect(npcA.alive).toBe(false);
     expect(npcA.hp).toBe(0);
     expect(npcB.alive).toBe(true);
+  });
+
+  it('keeps Floor 12 skybridge clear, confines hotel zombies to rooms, and self-sustains hotel_base NPCs', () => {
+    const state = createNewGameState(data, 777, 'normal');
+    // Floor 12 skybridge blocking rooms removed
+    expect(state.rooms.f12_1203).toBeUndefined();
+    expect(state.rooms.f12_1204).toBeUndefined();
+    expect(state.rooms.h_f12_1).toBeUndefined();
+    expect(state.rooms.h_f12_2).toBeUndefined();
+
+    // Hotel zombies only inside hotel rooms (never in hallway)
+    spawnDayZombies(state, data);
+    const hotelZombies = state.zombies.filter((z) => z.building === 'hotel');
+    expect(hotelZombies.length).toBeGreaterThan(0);
+    expect(hotelZombies.every((z) => Boolean(z.confinedRoomId))).toBe(true);
+
+    // Hotel base 5 survivors self-sustain even with 0 food/water from player
+    const baseNpcs = state.npcs.filter((n) => n.location === 'hotel_base');
+    expect(baseNpcs.length).toBe(5);
+    for (const n of baseNpcs) {
+      n.hunger = 0;
+      n.waterBottlesToday = 0;
+      n.foodCansToday = 0;
+      expect(isNpcCritical(n)).toBe(false);
+    }
+    const died = applyNpcNightSurvival(state);
+    expect(died).toBe(0);
+    expect(baseNpcs.every((n) => n.alive)).toBe(true);
+  });
+
+  it('provides open F1 exit to street, police car chest with 5 pistols, 2 shotguns, 4 rifles (10 dmg / 0.2s cd)', () => {
+    const state = createNewGameState(data, 888, 'normal');
+    expect(state.openDoors.f1_101).toBe(true);
+    expect(data.items.rifle?.gun?.damage).toBe(10);
+    expect(data.items.rifle?.gun?.cooldown).toBe(0.2);
+    expect(data.items.ammo_rifle?.maxStack).toBe(30);
+
+    const chest = state.policeChest ?? [];
+    expect(countItem(chest, 'pistol')).toBe(5);
+    expect(countItem(chest, 'ammo_pistol')).toBe(30);
+    expect(countItem(chest, 'shotgun')).toBe(2);
+    expect(countItem(chest, 'ammo_shotgun')).toBe(15);
+    expect(countItem(chest, 'rifle')).toBe(4);
+    expect(countItem(chest, 'ammo_rifle')).toBe(960);
   });
 });

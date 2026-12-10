@@ -4,7 +4,7 @@ export const LOGICAL_WIDTH = 480;
 export const LOGICAL_HEIGHT = 270;
 export const TILE_SIZE = 16;
 
-// Building layout: 30 floors (1..30) + Roof (31)
+// Building layout: Main 30 floors (1..30) + Roof (31)
 export const MIN_FLOOR = 1;
 export const MAX_FLOOR = 30;
 export const ROOF_FLOOR = 31;
@@ -12,6 +12,21 @@ export const ZOMBIE_MAX_FLOOR = 28; // Zombies cannot enter Floors 29 or 30
 export const FLOOR_TILES_WIDTH = 44; // 44 * 16 = 704 px wide per floor
 export const FLOOR_HEIGHT_PX = 64; // vertical spacing between floors in world space
 export const STAIRS_TILE_X = 21; // central staircase shaft (tiles 21..22)
+
+// Right-side Hotel building: 20 floors (1..20) + Survivor Base Roof (21), connected at Floor 12
+export const BRIDGE_FLOOR = 12;
+export const HOTEL_OFFSET_TILES = 52; // 8-tile skybridge gap (tiles 44..51)
+export const HOTEL_TILES_WIDTH = 44; // 704 px wide
+export const HOTEL_MAX_FLOOR = 20;
+export const HOTEL_ROOF_FLOOR = 21;
+export const HOTEL_STAIRS_TILE_X = HOTEL_OFFSET_TILES + 21; // tile 73
+export const HOTEL_LOCKER_COUNT = 8;
+export const HOTEL_LOCKER_SLOTS = 120;
+export const SURVIVOR_BASE_MAX = 15;
+export const WORLD_TOTAL_TILES_WIDTH = HOTEL_OFFSET_TILES + HOTEL_TILES_WIDTH;
+export const STREET_MIN_X = -560;
+export const POLICE_CAR_X = -430;
+export const HOTEL_F1_LOCKED_DOOR_X = HOTEL_OFFSET_TILES * TILE_SIZE + 12;
 
 // 16-color palette from design doc section 11.2
 export const PALETTE = {
@@ -97,7 +112,8 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   interact: 'KeyE',
   flashlight: 'KeyF',
   use: 'KeyQ',
-  inventory: 'Tab'
+  inventory: 'Tab',
+  map: 'KeyM'
 };
 
 export const DEFAULT_SETTINGS: SettingsState = {

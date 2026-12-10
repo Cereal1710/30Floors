@@ -1,4 +1,13 @@
-import { LOGICAL_HEIGHT, LOGICAL_WIDTH, PALETTE, TIME_SUNSET_MIN, TIME_WARNING_MIN } from '../config';
+import {
+  HOTEL_OFFSET_TILES,
+  HOTEL_ROOF_FLOOR,
+  LOGICAL_HEIGHT,
+  LOGICAL_WIDTH,
+  PALETTE,
+  TILE_SIZE,
+  TIME_SUNSET_MIN,
+  TIME_WARNING_MIN
+} from '../config';
 import { AudioEngine } from '../core/audio';
 import { drawItemIcon } from '../core/sprites';
 import { countItem } from '../systems/inventory';
@@ -61,7 +70,14 @@ export function renderHud(
 
   ctx.font = 'bold 9px monospace';
   ctx.fillStyle = PALETTE.textMain;
-  const floorLabel = state.player.floor === 31 ? 'MÁI' : `T.${state.player.floor}`;
+  const inHotel = state.player.x >= HOTEL_OFFSET_TILES * TILE_SIZE;
+  const floorLabel = inHotel
+    ? state.player.floor === HOTEL_ROOF_FLOOR
+      ? 'KS.MÁI'
+      : `KS.T.${state.player.floor}`
+    : state.player.floor === 31
+      ? 'MÁI'
+      : `T.${state.player.floor}`;
   ctx.fillText(`Ngày ${state.day}/${state.maxDays}  ${formatClock(state.clock)}  [${floorLabel}]`, 6, 14);
 
   // Day/Evening/Night indicator
@@ -204,7 +220,9 @@ export function renderHud(
   }
 
   // Active objective tracker (top-left below bar)
-  const recruitedCount = state.npcs.filter((n) => n.recruited && n.alive).length;
+  const recruitedCount = state.npcs.filter(
+    (n) => n.recruited && n.alive && n.location !== 'hotel_base'
+  ).length;
   const criticalNpcs = state.npcs.filter(
     (n) => n.recruited && n.alive && n.hunger < 15 && n.waterBottlesToday < 5
   );

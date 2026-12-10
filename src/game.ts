@@ -1,6 +1,12 @@
 import {
+  BRIDGE_FLOOR,
   FLOOR_TILES_WIDTH,
   GAME_MIN_PER_REAL_SEC,
+  HOTEL_F1_LOCKED_DOOR_X,
+  HOTEL_MAX_FLOOR,
+  HOTEL_OFFSET_TILES,
+  HOTEL_ROOF_FLOOR,
+  HOTEL_STAIRS_TILE_X,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   MAX_FLOOR,
@@ -9,12 +15,16 @@ import {
   PLAYER_BASE_SPEED,
   PLAYER_RUN_SPEED,
   PLAYER_SNEAK_SPEED,
+  POLICE_CAR_X,
   ROOF_FLOOR,
   STAIRS_TILE_X,
+  STREET_MIN_X,
+  SURVIVOR_BASE_MAX,
   TILE_SIZE,
   TIME_NIGHT_MIN,
   TIME_START_MIN,
-  TIME_SUNSET_MIN
+  TIME_SUNSET_MIN,
+  WORLD_TOTAL_TILES_WIDTH
 } from './config';
 import { AudioEngine } from './core/audio';
 import { InputManager } from './core/input';
@@ -29,11 +39,16 @@ import {
 } from './core/save';
 import {
   applyNpcNightSurvival,
+  createDefaultPoliceChest,
   createNewGameState,
+  getBuildingAtX,
+  getHotelLockerPositions,
   getNearestDoor,
   getRoomAt,
   isDoorBlockingAt,
   isNpcCritical,
+  rollHanhQuest,
+  rollHanhReward,
   spawnDailySupplies,
   spawnDayZombies,
   spawnSingleZombie
@@ -83,11 +98,13 @@ import {
   renderModeSelectScreen,
   renderMorningModal,
   renderNpcModal,
+  renderPoliceChestModal,
   renderSettingsModal,
   renderSummaryModal,
   renderSurvivalGuideModal,
   renderTitleScreen,
   renderTutorialModal,
+  renderWorldMapModal,
   uiButton,
   wrapText
 } from './ui/overlays';
@@ -133,6 +150,7 @@ export class Floor30Game {
     tab: 'craft',
     craftPage: 0,
     storageCompartment: 0,
+    activeHotelLocker: null,
     hoverInfo: '',
     trashMode: false,
     dragCandidate: null,
@@ -144,6 +162,10 @@ export class Floor30Game {
   private showGuide = false;
   private guidePage = 0;
   private showRadio = false;
+  private showMap = false;
+  private showPoliceChest = false;
+  private policeChestPage = 0;
+  private sleepLocation: 'home' | 'hotel_base' = 'home';
   private showPause = false;
   private showDebug = false;
   private debugTargetDay = 20;
@@ -293,8 +315,16 @@ export class Floor30Game {
     state.noise.peak = 0;
     state.flags.journalDoneToday = false;
     state.flags.radioCheckedToday = false;
-    state.player.x = 72;
-    state.player.floor = 30;
+    if (this.sleepLocation === 'hotel_base') {
+      state.player.floor = HOTEL_ROOF_FLOOR;
+      state.player.x = HOTEL_OFFSET_TILES * TILE_SIZE + 554;
+    } else {
+      state.player.x = 72;
+      state.player.floor = 30;
+    }
+    if (!state.policeChest) {
+      state.policeChest = createDefaultPoliceChest(this.data.items);
+    }
 
     state.activeEvent = rollDailyEvent(state, this.data);
     this.morningEventText = applyMorningEventEffects(state, this.data, state.activeEvent);
@@ -374,6 +404,8 @@ export class Floor30Game {
     // Esc handling
     if (this.input.wasPressed('Escape')) {
       if (this.activeNotePopup) this.activeNotePopup = null;
+      else if (this.showPoliceChest) this.showPoliceChest = false;
+      else if (this.showMap) this.showMap = false;
       else if (this.showGuide) this.showGuide = false;
       else if (this.showRadio) this.showRadio = false;
       else if (this.showInventory) {
@@ -391,20 +423,38 @@ export class Floor30Game {
       this.audio.play('ui');
     }
 
-    // Tab toggles inventory/craft (cannot open storage outside home)
+    // M toggles 2-building world map
+    if (
+      this.input.wasPressed(this.settings.bindings.map ?? 'KeyM') &&
+      !this.showPause &&
+      !this.showSettings &&
+      !this.showGuide &&
+      !this.showRadio &&
+      !this.showInventory &&
+      !this.showNpc
+    ) {
+      this.showMap = !this.showMap;
+      this.audio.play('ui');
+    }
+
+    // Tab toggles inventory/craft (storage available at Home or Hotel Floor 1 warehouse)
     if (
       this.input.wasPressed(this.settings.bindings.inventory) &&
       !this.showPause &&
       !this.showSettings &&
       !this.showGuide &&
-      !this.showRadio
+      !this.showRadio &&
+      !this.showMap
     ) {
       this.showInventory = !this.showInventory;
-      if (
-        this.showInventory &&
-        !(state.player.floor === 30 && state.player.x <= 176) &&
-        this.invUi.tab === 'storage'
-      ) {
+      const atHome = state.player.floor === 30 && state.player.x <= 176;
+      const atHotelWarehouse =
+        state.player.floor === 1 && state.player.x >= HOTEL_OFFSET_TILES * TILE_SIZE;
+      if (this.showInventory && atHotelWarehouse) {
+        if (this.invUi.activeHotelLocker === null || this.invUi.activeHotelLocker === undefined) {
+          this.invUi.activeHotelLocker = 0;
+        }
+      } else if (this.showInventory && !atHome && this.invUi.tab === 'storage') {
         this.invUi.tab = 'craft';
       }
       this.invUi.hoverInfo = '';
@@ -421,6 +471,8 @@ export class Floor30Game {
       this.showNpc ||
       this.showGuide ||
       this.showRadio ||
+      this.showMap ||
+      this.showPoliceChest ||
       this.showPause ||
       this.showSettings ||
       this.activeNotePopup !== null;
@@ -456,6 +508,19 @@ export class Floor30Game {
       } else {
         state.player.flashlightOn = !state.player.flashlightOn;
         this.audio.play('ui');
+      }
+    }
+
+    // Headlamp toggle on [R] (requires picking up headlamp from Security Room 101 on Floor 1)
+    if (this.input.wasPressed('KeyR')) {
+      if (countItem(state.player.inventory, 'headlamp') === 0) {
+        this.showToast('Chưa có Đèn pin mũ! Hãy ra Quầy bảo vệ Tầng 1 (101) để lấy.');
+      } else if (state.player.batteryCharge <= 0) {
+        this.showToast('Đèn pin mũ đã hết pin!');
+      } else {
+        state.player.headlampOn = !state.player.headlampOn;
+        this.audio.play('ui');
+        this.showToast(state.player.headlampOn ? 'Đã bật Đèn pin mũ [R]' : 'Đã tắt Đèn pin mũ');
       }
     }
 
@@ -525,10 +590,11 @@ export class Floor30Game {
     // Noise decay
     this.noise.update(dt, state, this.movingThisFrame);
 
-    // Smooth camera follow
+    // Smooth camera follow across Street + Main Building + Skybridge + Hotel
+    const minCamX = state.player.floor === 1 && state.player.x < 220 ? STREET_MIN_X : 0;
     const targetCamX = Math.max(
-      0,
-      Math.min(FLOOR_TILES_WIDTH * TILE_SIZE - LOGICAL_WIDTH, state.player.x - LOGICAL_WIDTH / 2)
+      minCamX,
+      Math.min(WORLD_TOTAL_TILES_WIDTH * TILE_SIZE - LOGICAL_WIDTH, state.player.x - LOGICAL_WIDTH / 2)
     );
     const targetCamY = floorToBaseY(state.player.floor) - 12 - LOGICAL_HEIGHT * 0.55;
     this.camX += (targetCamX - this.camX) * Math.min(1, dt * 8);
@@ -564,8 +630,11 @@ export class Floor30Game {
       }
     }
 
-    // Advance clock
+    // Advance clock (no auto night popup; player sleeps between 20:30 and 05:30)
     state.clock += GAME_MIN_PER_REAL_SEC * dt;
+    if (state.clock >= 1440) {
+      state.clock -= 1440;
+    }
     if (state.clock >= TIME_SUNSET_MIN && state.phase === 'day') {
       state.phase = 'evening';
       const criticalNames = state.npcs.filter(isNpcCritical).map((n) => n.name);
@@ -575,12 +644,42 @@ export class Floor30Game {
           4.2
         );
       } else {
-        this.showToast('18:00 — Trời đã tối! Hãy mau về căn hộ 3001 tầng 30!');
+        this.showToast('18:00 — Trời đã tối! Ngủ được từ 20:30 đến 05:30.');
       }
     }
-    if (state.clock >= TIME_NIGHT_MIN) {
-      this.triggerNightTransition(state);
-      return;
+    if (state.clock >= TIME_NIGHT_MIN && state.phase === 'evening') {
+      state.phase = 'night';
+      this.audio.setAmbient('night');
+    } else if (state.clock >= TIME_START_MIN && state.clock < TIME_SUNSET_MIN && state.phase === 'night') {
+      state.phase = 'day';
+      this.audio.setAmbient('day');
+    }
+
+    // Recruited NPCs gently wander around their current home/base
+    for (const npc of state.npcs) {
+      if (!npc.alive || !npc.recruited) continue;
+      npc.wanderTimer = (npc.wanderTimer ?? 0) - dt;
+      if ((npc.wanderTimer ?? 0) <= 0) {
+        npc.wanderTimer = 1.6 + Math.random() * 2.6;
+        const roll = Math.random();
+        npc.wanderDir = roll < 0.36 ? -1 : roll < 0.72 ? 1 : 0;
+        if (npc.wanderDir !== 0) npc.facing = npc.wanderDir;
+      }
+      if (npc.wanderDir) {
+        const isBase = npc.location === 'hotel_base';
+        const minX = isBase ? HOTEL_OFFSET_TILES * TILE_SIZE + 50 : 340;
+        const maxX = isBase ? HOTEL_OFFSET_TILES * TILE_SIZE + 650 : 650;
+        npc.x += npc.wanderDir * 14 * dt;
+        if (npc.x <= minX) {
+          npc.x = minX;
+          npc.wanderDir = 1;
+          npc.facing = 1;
+        } else if (npc.x >= maxX) {
+          npc.x = maxX;
+          npc.wanderDir = -1;
+          npc.facing = -1;
+        }
+      }
     }
 
     // Player movement
@@ -612,7 +711,21 @@ export class Floor30Game {
           : null;
 
       if (!blockedDoor) {
-        state.player.x = Math.max(20, Math.min((FLOOR_TILES_WIDTH - 2) * TILE_SIZE, nextX));
+        const inHotel = getBuildingAtX(state.player.x) === 'hotel';
+        if (state.player.floor === BRIDGE_FLOOR) {
+          state.player.x = Math.max(
+            20,
+            Math.min((WORLD_TOTAL_TILES_WIDTH - 2) * TILE_SIZE, nextX)
+          );
+        } else if (inHotel) {
+          state.player.x = Math.max(
+            (HOTEL_OFFSET_TILES + 1) * TILE_SIZE + 4,
+            Math.min((WORLD_TOTAL_TILES_WIDTH - 2) * TILE_SIZE, nextX)
+          );
+        } else {
+          const minMainX = state.player.floor === 1 ? STREET_MIN_X + 18 : 20;
+          state.player.x = Math.max(minMainX, Math.min((FLOOR_TILES_WIDTH - 2) * TILE_SIZE, nextX));
+        }
       }
 
       // Footstep noise
@@ -631,24 +744,55 @@ export class Floor30Game {
       }
     }
 
+    // Exterior Roof-to-Roof staircase (Hotel Roof left edge x=860 <-> Main Roof right edge x=676)
+    const hotelRoofStairX = HOTEL_OFFSET_TILES * TILE_SIZE + 28; // 860
+    const mainRoofStairX = FLOOR_TILES_WIDTH * TILE_SIZE - 28; // 676
+    if (this.stairCooldown <= 0) {
+      const wantUp = this.input.wasPressed(b.up) || this.input.isDown(b.up);
+      const wantDown = this.input.wasPressed(b.down) || this.input.isDown(b.down);
+      if (
+        state.player.floor === HOTEL_ROOF_FLOOR &&
+        Math.abs(state.player.x - hotelRoofStairX) <= 22 &&
+        wantUp
+      ) {
+        this.stairCooldown = 0.45;
+        state.player.floor = ROOF_FLOOR;
+        state.player.x = mainRoofStairX;
+        state.player.stats.stamina = Math.max(0, state.player.stats.stamina - 2);
+        this.audio.play('step', 0, 0.5);
+      } else if (
+        state.player.floor === ROOF_FLOOR &&
+        Math.abs(state.player.x - mainRoofStairX) <= 22 &&
+        wantDown
+      ) {
+        this.stairCooldown = 0.45;
+        state.player.floor = HOTEL_ROOF_FLOOR;
+        state.player.x = hotelRoofStairX;
+        state.player.stats.stamina = Math.max(0, state.player.stats.stamina - 1);
+        this.audio.play('step', 0, 0.5);
+      }
+    }
+
     // Stairs (W / S — 0.4s cooldown between each floor climb/descend)
-    const stairsPx = STAIRS_TILE_X * TILE_SIZE + 8;
+    const inHotelBuilding = getBuildingAtX(state.player.x) === 'hotel';
+    const stairsPx = (inHotelBuilding ? HOTEL_STAIRS_TILE_X : STAIRS_TILE_X) * TILE_SIZE + 8;
     const onStairs = Math.abs(state.player.x - stairsPx) <= 18;
     if (onStairs && this.stairCooldown <= 0) {
       const wantUp = this.input.wasPressed(b.up) || this.input.isDown(b.up);
       const wantDown = this.input.wasPressed(b.down) || this.input.isDown(b.down);
+      const buildingMax = inHotelBuilding ? HOTEL_MAX_FLOOR : MAX_FLOOR;
+      const buildingRoof = inHotelBuilding ? HOTEL_ROOF_FLOOR : ROOF_FLOOR;
 
       if (wantUp) {
         this.stairCooldown = 0.4;
-        if (state.player.floor < MAX_FLOOR) {
+        if (state.player.floor < buildingMax) {
           state.player.floor += 1;
           state.player.x = stairsPx;
           state.player.stats.stamina = Math.max(0, state.player.stats.stamina - 1);
           this.noise.emit(state, state.player.x, state.player.floor, 2.5, 3.5);
           this.audio.play('step', 0, 0.45);
-        } else if (state.player.floor === MAX_FLOOR) {
-          // Roof is unlocked!
-          state.player.floor = ROOF_FLOOR;
+        } else if (state.player.floor === buildingMax) {
+          state.player.floor = buildingRoof;
           state.player.x = stairsPx;
           this.audio.play('door_open', 0, 0.6);
         }
@@ -672,8 +816,15 @@ export class Floor30Game {
       state.player.hurtFlash = Math.max(0, state.player.hurtFlash - dt);
     }
 
+    const selItem = state.player.inventory[state.player.selectedSlot];
+    const selDefForFire = selItem ? this.data.items[selItem.id] : null;
+    const isAutoGun = Boolean(
+      selDefForFire?.gun && (selDefForFire.id === 'rifle' || selDefForFire.gun.cooldown <= 0.2)
+    );
+    const wantsFire = this.input.mouseClicked || (isAutoGun && this.input.mouseDown);
+
     if (
-      this.input.mouseClicked &&
+      wantsFire &&
       state.player.attackCooldown <= 0 &&
       !this.showDebug
     ) {
@@ -762,8 +913,8 @@ export class Floor30Game {
       if (!this.settings.reduceMotion) this.screenShake = selDef.id === 'shotgun' ? 0.55 : 0.3;
 
       const maxReachX = Math.max(
-        20,
-        Math.min((FLOOR_TILES_WIDTH - 2) * TILE_SIZE, state.player.x + shootDir * gun.range)
+        STREET_MIN_X,
+        Math.min(WORLD_TOTAL_TILES_WIDTH * TILE_SIZE, state.player.x + shootDir * gun.range)
       );
 
       // Find all zombies on this floor along line of fire without passing closed doors
@@ -1032,14 +1183,108 @@ export class Floor30Game {
       return;
     }
 
-    // 1.5 Nearby NPC: [E] care on Floor 30, [Q] rescue unrecruited NPC
+    // 1.2 Hotel Roof Survivor Base interactive stations (Campfire, Cooking Stove, Water Boiler)
+    if (
+      state.player.floor === HOTEL_ROOF_FLOOR &&
+      getBuildingAtX(state.player.x) === 'hotel'
+    ) {
+      const hotelStartPx = HOTEL_OFFSET_TILES * TILE_SIZE;
+      // Campfire (x = hotelStartPx + 236)
+      if (Math.abs(state.player.x - (hotelStartPx + 236)) <= 22) {
+        this.promptText = '[E] Sưởi ấm bên Lửa trại (+12 Tinh thần, +10 Thể lực)';
+        if (pressedInteract) {
+          state.player.stats.morale = clampStat(state.player.stats.morale + 12);
+          state.player.stats.stamina = clampStat(state.player.stats.stamina + 10);
+          this.audio.play('consume', 0, 0.7);
+          this.showToast('Bạn sưởi ấm bên lửa trại (+12 Tinh thần, +10 Thể lực)!');
+        }
+        return;
+      }
+
+      // Camp Cooking Stove (x = hotelStartPx + 286)
+      if (Math.abs(state.player.x - (hotelStartPx + 286)) <= 22) {
+        this.promptText = '[E] Dùng Bếp nấu Căn cứ (Chế tạo / Nấu ăn)';
+        if (pressedInteract) {
+          this.invUi.activeHotelLocker = null;
+          this.invUi.tab = 'craft';
+          this.showInventory = true;
+          this.audio.play('ui');
+        }
+        return;
+      }
+
+      // Camp Water Boiler (x = hotelStartPx + 338)
+      if (Math.abs(state.player.x - (hotelStartPx + 338)) <= 24) {
+        const hasDirty = countItem(state.player.inventory, 'water_dirty') > 0;
+        if (state.roof.readyCleanWater > 0) {
+          this.promptText = `[E] Lấy 1 Nước sạch từ Nồi đun căn cứ (Có ${state.roof.readyCleanWater} chai)`;
+        } else if (hasDirty) {
+          this.promptText = `[E] Đun 1 Nước bẩn tại Nồi đun căn cứ (Đang đun: ${state.roof.boilQueue})`;
+        } else {
+          this.promptText = `Nồi đun nước căn cứ (Đang đun: ${state.roof.boilQueue} | Sạch: ${state.roof.readyCleanWater})`;
+        }
+        if (pressedInteract) {
+          if (state.roof.readyCleanWater > 0) {
+            const left = addItem(state.player.inventory, this.data.items, 'water_clean', 1);
+            if (left === 0) {
+              state.roof.readyCleanWater -= 1;
+              this.audio.play('consume', 0, 0.7);
+              this.showToast('Đã lấy 1 Nước sạch từ Nồi đun căn cứ!');
+            } else {
+              this.showToast('Túi đồ đầy!');
+            }
+          } else if (hasDirty) {
+            if (removeItem(state.player.inventory, 'water_dirty', 1)) {
+              state.roof.boilQueue += 1;
+              state.roof.furnaceBurnSeconds = Math.max(state.roof.furnaceBurnSeconds, 180);
+              this.audio.play('hammer', 0, 0.7);
+              this.showToast('Đã bỏ 1 Nước bẩn vào Nồi đun căn cứ (20 giây xong)!');
+            }
+          } else {
+            this.showToast('Cần mang Nước bẩn để đun tại Nồi đun căn cứ!');
+          }
+        }
+        return;
+      }
+      // Camp Rest Tent (sleep spot on Hotel Roof, x = hotelStartPx + 554)
+      if (Math.abs(state.player.x - (hotelStartPx + 554)) <= 26) {
+        const canSleep = this.canSleepNow(state.clock);
+        this.promptText = canSleep
+          ? '[E] Vào Lều nghỉ đi ngủ (Qua sáng hôm sau tại Căn cứ KS)'
+          : 'Lều nghỉ Căn cứ (Chỉ ngủ được từ 20:30 - 05:30)';
+        if (pressedInteract) {
+          if (canSleep) {
+            this.sleepLocation = 'hotel_base';
+            this.triggerNightTransition(state);
+          } else {
+            this.showToast('Chỉ có thể ngủ trong khoảng 20:30 - 05:30!');
+          }
+        }
+        return;
+      }
+    }
+
+    // 1.5 Nearby NPC: [E] care on Floor 30 / Hotel Base, [Q] rescue unrecruited NPC
     const nearNpc = state.npcs.find(
       (n) => n.alive && n.floor === state.player.floor && Math.abs(n.x - state.player.x) <= 26
     );
     let rescueNpcPrompt: string | null = null;
     if (nearNpc) {
+      if (nearNpc.id === 'npc_hanh') {
+        if (!state.hanhQuest) state.hanhQuest = rollHanhQuest(0);
+        this.promptText = `[E] Nói chuyện & Nhiệm vụ Bà Hạnh (Phòng 2901)`;
+        if (pressedInteract || this.input.wasPressed('KeyQ')) {
+          this.activeNpcId = nearNpc.id;
+          this.showNpc = true;
+          this.audio.play('ui');
+        }
+        return;
+      }
       if (nearNpc.recruited) {
-        this.promptText = `[E] Chăm sóc ${nearNpc.name} (Đồ hộp: ${nearNpc.foodCansToday}/2 | Nước: ${nearNpc.waterBottlesToday}/5)`;
+        this.promptText =
+          nearNpc.location === 'hotel_base'
+            ? `[E] Nói chuyện với ${nearNpc.name} (Căn cứ KS — Tự túc / Mời về T.30)`
+            : `[E] Chăm sóc ${nearNpc.name} (Đồ hộp: ${nearNpc.foodCansToday}/2 | Nước: ${nearNpc.waterBottlesToday}/5)`;
         if (pressedInteract) {
           this.activeNpcId = nearNpc.id;
           this.showNpc = true;
@@ -1047,7 +1292,7 @@ export class Floor30Game {
         }
         return;
       } else {
-        rescueNpcPrompt = `[Q] Giải cứu & mời ${nearNpc.name} lên Tầng 30`;
+        rescueNpcPrompt = `[Q] Giải cứu & mời ${nearNpc.name} (T.30 / Căn cứ KS)`;
         if (this.input.wasPressed('KeyQ')) {
           this.activeNpcId = nearNpc.id;
           this.showNpc = true;
@@ -1226,9 +1471,17 @@ export class Floor30Game {
         return;
       }
       if (Math.abs(state.player.x - 52) <= 10) {
-        this.promptText = '[E] Nghỉ ngơi qua đêm trên Giường';
+        const canSleep = this.canSleepNow(state.clock);
+        this.promptText = canSleep
+          ? '[E] Đi ngủ trên Giường (Qua sáng hôm sau tại Tầng 30)'
+          : 'Giường ngủ (Chỉ ngủ được từ 20:30 - 05:30)';
         if (pressedInteract) {
-          this.triggerNightTransition(state);
+          if (canSleep) {
+            this.sleepLocation = 'home';
+            this.triggerNightTransition(state);
+          } else {
+            this.showToast('Chỉ có thể ngủ trong khoảng 20:30 - 05:30!');
+          }
         }
         return;
       }
@@ -1252,6 +1505,7 @@ export class Floor30Game {
       if (Math.abs(state.player.x - 124) <= 18) {
         this.promptText = '[E] Mở Tủ 8 ngăn (Kho nhà 200 ô)';
         if (pressedInteract) {
+          this.invUi.activeHotelLocker = null;
           this.invUi.tab = 'storage';
           this.showInventory = true;
         }
@@ -1259,15 +1513,70 @@ export class Floor30Game {
       }
     }
 
-    // 5. Stairs prompt
-    const stairsPx = STAIRS_TILE_X * TILE_SIZE + 8;
+    // 4b. Hotel Floor 1 Warehouse (8 lockers x 120 slots) + Locked Exterior Door
+    if (state.player.floor === 1 && getBuildingAtX(state.player.x) === 'hotel') {
+      if (Math.abs(state.player.x - HOTEL_F1_LOCKED_DOOR_X) <= 22) {
+        this.promptText = '[E] Mở cửa Tầng 1 Khách sạn';
+        if (pressedInteract) {
+          this.audio.play('ui', 0, 0.7);
+          this.showToast('Cửa đã bị khóa và chặn từ bên ngoài!');
+        }
+        return;
+      }
+      const lockers = getHotelLockerPositions();
+      for (const lk of lockers) {
+        if (Math.abs(state.player.x - lk.x) <= 22) {
+          const slots = state.hotel?.lockers?.[lk.index] ?? [];
+          const used = slots.filter((s) => s !== null).length;
+          this.promptText = `[E] Mở Tủ kho KS #${lk.index + 1} (${used}/${slots.length} ô)`;
+          if (pressedInteract) {
+            this.invUi.activeHotelLocker = lk.index;
+            this.invUi.storageCompartment = 0;
+            this.invUi.tab = 'storage';
+            this.showInventory = true;
+          }
+          return;
+        }
+      }
+    }
+
+    // 4c. Outdoor Street Police Car Chest (x = POLICE_CAR_X, Floor 1)
+    if (state.player.floor === 1 && Math.abs(state.player.x - POLICE_CAR_X) <= 32) {
+      if (!state.policeChest) {
+        state.policeChest = createDefaultPoliceChest(this.data.items);
+      }
+      const rem = state.policeChest.filter((s) => s !== null).length;
+      this.promptText = `[E] Mở Rương Xe Cảnh Sát (${rem} ô còn lại)`;
+      if (pressedInteract) {
+        this.policeChestPage = 0;
+        this.showPoliceChest = true;
+        this.audio.play('door_open', 0, 0.6);
+      }
+      return;
+    }
+
+    // 5. Stairs prompt (including Exterior Roof-to-Roof stairs)
+    const extHotelX = HOTEL_OFFSET_TILES * TILE_SIZE + 28;
+    const extMainX = FLOOR_TILES_WIDTH * TILE_SIZE - 28;
+    if (state.player.floor === HOTEL_ROOF_FLOOR && Math.abs(state.player.x - extHotelX) <= 22) {
+      this.promptText = '[W] Leo thang nối lên Nóc Tòa chính (Mái T.30)';
+      return;
+    }
+    if (state.player.floor === ROOF_FLOOR && Math.abs(state.player.x - extMainX) <= 22) {
+      this.promptText = '[S] Xuống thang nối về Căn cứ Nóc Khách sạn';
+      return;
+    }
+
+    const inHotelStairs = getBuildingAtX(state.player.x) === 'hotel';
+    const stairsPx = (inHotelStairs ? HOTEL_STAIRS_TILE_X : STAIRS_TILE_X) * TILE_SIZE + 8;
+    const maxFl = inHotelStairs ? HOTEL_MAX_FLOOR : MAX_FLOOR;
     if (Math.abs(state.player.x - stairsPx) <= 18) {
       this.promptText =
-        state.player.floor === 30
-          ? '[W] Lên Mái  |  [S] Xuống Tầng 29'
+        state.player.floor === maxFl
+          ? `[W] Lên ${inHotelStairs ? 'Căn cứ Nóc KS' : 'Mái'}  |  [S] Xuống Tầng ${maxFl - 1}`
           : state.player.floor === MIN_FLOOR
             ? `[W] Lên Tầng ${state.player.floor + 1}`
-            : `[W/S] Cầu thang (Tầng ${state.player.floor})`;
+            : `[W/S] Cầu thang (${inHotelStairs ? 'KS ' : ''}Tầng ${state.player.floor})`;
     }
   }
 
@@ -1320,20 +1629,12 @@ export class Floor30Game {
     }
   }
 
-  private triggerNightTransition(state: GameState): void {
-    // Minor fatigue if still below safe zone (Floors 29-30) after 19:00
-    if (state.player.floor < 29) {
-      const penalty = 8;
-      state.player.stats.health = clampStat(
-        state.player.stats.health - penalty,
-        Math.max(100, state.player.stats.health)
-      );
-      state.statsLog.damageTaken += penalty;
-      this.showToast('Về trễ sau 19:00! Mệt lả trên đường chạy lên Tầng 30!');
-    }
+  private canSleepNow(clock: number): boolean {
+    const c = clock % 1440;
+    return c >= 1230 || c <= 330; // 20:30 (1230) .. 05:30 (330)
+  }
 
-    state.player.floor = 30;
-    state.player.x = 96;
+  private triggerNightTransition(state: GameState): void {
     state.phase = 'night';
     this.finishNightToSummary(state);
   }
@@ -1642,7 +1943,78 @@ export class Floor30Game {
       }
     }
 
+    if (this.showMap) {
+      if (renderWorldMapModal(ctx, this.input, state)) {
+        this.showMap = false;
+        this.audio.play('ui');
+      }
+    }
+
+    if (this.showPoliceChest) {
+      if (!state.policeChest) {
+        state.policeChest = createDefaultPoliceChest(this.data.items);
+      }
+      const chest = state.policeChest;
+      const pcRes = renderPoliceChestModal(
+        ctx,
+        this.input,
+        state,
+        this.data,
+        this.policeChestPage
+      );
+      this.policeChestPage = pcRes.nextPage;
+      if (pcRes.close) {
+        this.showPoliceChest = false;
+        this.audio.play('ui');
+      } else if (pcRes.takeIndex !== null) {
+        const stack = chest[pcRes.takeIndex];
+        if (stack) {
+          const def = this.data.items[stack.id];
+          const takeCount = pcRes.takeWholeStack
+            ? stack.count
+            : def?.stackable && stack.count >= 10
+              ? 10
+              : 1;
+          const leftover = addItem(state.player.inventory, this.data.items, stack.id, takeCount);
+          const taken = takeCount - leftover;
+          if (taken > 0) {
+            stack.count -= taken;
+            if (stack.count <= 0) chest[pcRes.takeIndex] = null;
+            this.audio.play('consume', 0, 0.6);
+            this.showToast(`Đã lấy ${def?.name ?? stack.id} x${taken} từ Rương Cảnh sát!`);
+          } else {
+            this.showToast('Túi đồ đầy!');
+          }
+        }
+      } else if (pcRes.takeAll) {
+        let takenAny = 0;
+        for (let i = 0; i < chest.length; i++) {
+          const stack = chest[i];
+          if (!stack) continue;
+          const leftover = addItem(state.player.inventory, this.data.items, stack.id, stack.count);
+          const taken = stack.count - leftover;
+          if (taken > 0) {
+            takenAny += taken;
+            stack.count -= taken;
+            if (stack.count <= 0) chest[i] = null;
+          }
+        }
+        if (takenAny > 0) {
+          this.audio.play('consume', 0, 0.7);
+          this.showToast(`Đã lấy ${takenAny} vật phẩm vào túi!`);
+        } else {
+          this.showToast('Túi đồ đầy hoặc rương đã trống!');
+        }
+      }
+    }
+
     if (this.showInventory) {
+      const activeStorage =
+        this.invUi.activeHotelLocker !== null &&
+        this.invUi.activeHotelLocker !== undefined &&
+        state.hotel?.lockers?.[this.invUi.activeHotelLocker]
+          ? state.hotel.lockers[this.invUi.activeHotelLocker]
+          : state.home.storage;
       const res = renderInventoryModal(ctx, this.input, state, this.data, this.invUi);
       if (res.close) {
         this.showInventory = false;
@@ -1655,27 +2027,27 @@ export class Floor30Game {
         const conf = this.invUi.confirm;
         this.invUi.confirm = null;
         if (conf.kind === 'trash' && res.confirmChoice === 'yes' && conf.index !== undefined) {
-          const slots = conf.area === 'storage' ? state.home.storage : state.player.inventory;
+          const slots = conf.area === 'storage' ? activeStorage : state.player.inventory;
           slots[conf.index] = null;
           this.audio.play('ui');
           this.showToast(`Đã bỏ ${conf.itemName || 'vật phẩm'}!`.replace('undefined', 'vật phẩm'));
         } else if (conf.kind === 'dedupe') {
           if (res.confirmChoice === 'yes') {
-            const removed = dedupeSingleStackItems(state.home.storage, this.data.items);
-            sortSlots(state.home.storage, this.data.items);
+            const removed = dedupeSingleStackItems(activeStorage, this.data.items);
+            sortSlots(activeStorage, this.data.items);
             this.audio.play('ui');
             this.showToast(`Đã giữ lại 1 mỗi loại (bỏ ${removed} bản trùng) & sắp xếp tủ!`);
           } else {
-            sortSlots(state.home.storage, this.data.items);
+            sortSlots(activeStorage, this.data.items);
             this.audio.play('ui');
-            this.showToast('Đã giữ tất cả & sắp xếp Tủ 8 ngăn!');
+            this.showToast('Đã giữ tất cả & sắp xếp tủ!');
           }
         }
       }
       if (res.autoSort) {
         sortSlots(state.player.inventory, this.data.items);
         if (this.invUi.tab === 'storage') {
-          const dupes = findSingleStackDuplicates(state.home.storage, this.data.items);
+          const dupes = findSingleStackDuplicates(activeStorage, this.data.items);
           if (dupes.length > 0) {
             const listStr = dupes.map((d) => `${d.name} (x${d.count})`).join(', ');
             this.invUi.confirm = {
@@ -1684,9 +2056,9 @@ export class Floor30Game {
               message: `Phát hiện trong tủ có: ${listStr}. Bạn có muốn chỉ giữ lại 1 cái mỗi loại không?`
             };
           } else {
-            sortSlots(state.home.storage, this.data.items);
+            sortSlots(activeStorage, this.data.items);
             this.audio.play('ui');
-            this.showToast('Đã tự động sắp xếp Túi đồ & Tủ 8 ngăn!');
+            this.showToast('Đã tự động sắp xếp Túi đồ & Tủ!');
           }
         } else {
           this.audio.play('ui');
@@ -1694,7 +2066,7 @@ export class Floor30Game {
         }
       }
       if (res.trashDrop) {
-        const slots = res.trashDrop.area === 'storage' ? state.home.storage : state.player.inventory;
+        const slots = res.trashDrop.area === 'storage' ? activeStorage : state.player.inventory;
         const targetStack = slots[res.trashDrop.index];
         if (targetStack) {
           const itemName = this.data.items[targetStack.id]?.name ?? targetStack.id;
@@ -1716,9 +2088,9 @@ export class Floor30Game {
       }
       if (res.dragMove) {
         const fromSlots =
-          res.dragMove.fromArea === 'storage' ? state.home.storage : state.player.inventory;
+          res.dragMove.fromArea === 'storage' ? activeStorage : state.player.inventory;
         const toSlots =
-          res.dragMove.toArea === 'storage' ? state.home.storage : state.player.inventory;
+          res.dragMove.toArea === 'storage' ? activeStorage : state.player.inventory;
         if (swapOrStackSlot(fromSlots, res.dragMove.fromIdx, toSlots, res.dragMove.toIdx, this.data.items)) {
           this.audio.play('ui');
         }
@@ -1735,11 +2107,11 @@ export class Floor30Game {
         }
       }
       if (res.moveFromInv !== null) {
-        moveSlot(state.player.inventory, res.moveFromInv, state.home.storage, this.data.items);
+        moveSlot(state.player.inventory, res.moveFromInv, activeStorage, this.data.items);
         this.audio.play('ui');
       }
       if (res.moveFromStorage !== null) {
-        moveSlot(state.home.storage, res.moveFromStorage, state.player.inventory, this.data.items);
+        moveSlot(activeStorage, res.moveFromStorage, state.player.inventory, this.data.items);
         this.audio.play('ui');
       }
       if (res.useInvSlot !== null) {
@@ -1765,11 +2137,42 @@ export class Floor30Game {
       if (!npc) {
         this.showNpc = false;
       } else {
-        const act = renderNpcModal(ctx, this.input, state, npc);
-        if (act === 'recruit') {
+        if (!state.hanhQuest && npc.id === 'npc_hanh') {
+          state.hanhQuest = rollHanhQuest(0);
+        }
+        const act = renderNpcModal(ctx, this.input, state, npc, this.data);
+        if (act === 'complete_hanh_quest' && state.hanhQuest) {
+          const q = state.hanhQuest;
+          if (removeItem(state.player.inventory, q.itemId, q.count)) {
+            state.flags.helpedNeighbor += 1;
+            const nextCompleted = q.completedCount + 1;
+            state.player.stats.morale = clampStat(state.player.stats.morale + 8);
+            const reward = rollHanhReward();
+            const leftover = addItem(
+              state.player.inventory,
+              this.data.items,
+              reward.itemId,
+              reward.count
+            );
+            if (leftover > 0) {
+              addItem(state.home.storage, this.data.items, reward.itemId, leftover);
+            }
+            const rewardName = this.data.items[reward.itemId]?.name ?? reward.itemId;
+            state.hanhQuest = rollHanhQuest(nextCompleted, q.itemId);
+            this.audio.play('consume', 0, 0.8);
+            this.showToast(
+              `Hoàn thành NV (+1 Giúp Bà Hạnh)! Bà tặng: ${rewardName} x${reward.count}${leftover > 0 ? ' (đã cất kho)' : ''}!`,
+              3.5
+            );
+          }
+        } else if (act === 'recruit') {
           npc.recruited = true;
+          npc.location = 'home';
+          npc.building = 'main';
           npc.floor = 30;
-          const slotIdx = state.npcs.filter((n) => n.recruited && n.alive).length - 1;
+          const slotIdx =
+            state.npcs.filter((n) => n.recruited && n.alive && n.location !== 'hotel_base').length -
+            1;
           npc.x = 408 + (slotIdx % 5) * 44 + (slotIdx >= 5 ? 16 : 0);
           state.flags.helpedNeighbor += 1;
           state.player.stats.morale = clampStat(state.player.stats.morale + 6);
@@ -1777,6 +2180,51 @@ export class Floor30Game {
           addItem(state.home.storage, this.data.items, 'nails', 4);
           this.audio.play('consume');
           this.showToast(`${npc.name} lên Tầng 30 & góp 2 Ván + 4 Đinh vào Kho nhà!`);
+          this.showNpc = false;
+        } else if (act === 'recruit_base') {
+          const baseCount = state.npcs.filter(
+            (n) => n.alive && n.location === 'hotel_base'
+          ).length;
+          if (baseCount >= SURVIVOR_BASE_MAX) {
+            this.showToast(`Căn cứ Khách sạn đã đạt tối đa ${SURVIVOR_BASE_MAX} người!`);
+          } else {
+            npc.recruited = true;
+            npc.location = 'hotel_base';
+            npc.building = 'hotel';
+            npc.floor = HOTEL_ROOF_FLOOR;
+            npc.x = HOTEL_OFFSET_TILES * TILE_SIZE + 120 + (baseCount % 10) * 44;
+            npc.hp = Math.max(npc.hp, 85);
+            state.flags.helpedNeighbor += 1;
+            state.player.stats.morale = clampStat(state.player.stats.morale + 6);
+            this.audio.play('consume');
+            this.showToast(`${npc.name} đã về Căn cứ Nóc Khách sạn (Tự lo ăn uống)!`);
+            this.showNpc = false;
+          }
+        } else if (act === 'move_to_base') {
+          const baseCount = state.npcs.filter(
+            (n) => n.alive && n.location === 'hotel_base'
+          ).length;
+          if (baseCount >= SURVIVOR_BASE_MAX) {
+            this.showToast(`Căn cứ Khách sạn đã đạt tối đa ${SURVIVOR_BASE_MAX} người!`);
+          } else {
+            npc.location = 'hotel_base';
+            npc.building = 'hotel';
+            npc.floor = HOTEL_ROOF_FLOOR;
+            npc.x = HOTEL_OFFSET_TILES * TILE_SIZE + 120 + (baseCount % 10) * 44;
+            this.audio.play('consume');
+            this.showToast(`${npc.name} đã chuyển sang Căn cứ Nóc Khách sạn!`);
+            this.showNpc = false;
+          }
+        } else if (act === 'move_to_home') {
+          npc.location = 'home';
+          npc.building = 'main';
+          npc.floor = 30;
+          const slotIdx =
+            state.npcs.filter((n) => n.recruited && n.alive && n.location !== 'hotel_base').length -
+            1;
+          npc.x = 408 + (slotIdx % 5) * 44 + (slotIdx >= 5 ? 16 : 0);
+          this.audio.play('consume');
+          this.showToast(`${npc.name} đã chuyển từ Căn cứ Khách sạn về Tầng 30!`);
           this.showNpc = false;
         } else if (act === 'give_water' && removeItem(state.player.inventory, 'water_clean', 1)) {
           npc.waterBottlesToday = Math.min(npc.waterBottlesNeeded, npc.waterBottlesToday + 1);
@@ -1827,7 +2275,10 @@ export class Floor30Game {
             this.showToast(`Bạn động viên ${npc.name} (+8 Tinh thần).`);
           }
         } else if (act === 'prev' || act === 'next') {
-          const list = state.npcs.filter((n) => n.recruited && n.alive);
+          const isBase = npc.location === 'hotel_base';
+          const list = state.npcs.filter(
+            (n) => n.recruited && n.alive && (isBase ? n.location === 'hotel_base' : n.location !== 'hotel_base')
+          );
           const idx = list.findIndex((n) => n.id === npc.id);
           if (idx >= 0 && list.length > 1) {
             const nextIdx =
@@ -1998,14 +2449,17 @@ export class Floor30Game {
     this.playerBoarded = false;
     this.boardedIds.clear();
 
-    // Bring all living recruited NPCs onto the Roof to board
-    const recruited = state.npcs.filter((n) => n.recruited && n.alive);
-    recruited.forEach((npc, idx) => {
+    // Bring all living survivors (both Floor 30 and Hotel Survivor Base) onto the Roof to board
+    const allSurvivors = state.npcs.filter(
+      (n) => n.alive && (n.recruited || n.location === 'hotel_base')
+    );
+    allSurvivors.forEach((npc, idx) => {
+      npc.recruited = true;
       npc.floor = ROOF_FLOOR;
-      npc.x = 340 + idx * 18;
+      npc.x = 320 + idx * 9;
     });
     state.player.floor = ROOF_FLOOR;
-    state.player.x = 490;
+    state.player.x = 510;
     state.player.facing = 1;
     this.camX = Math.max(0, 560 - LOGICAL_WIDTH / 2);
     this.camY = floorToBaseY(ROOF_FLOOR) - 12 - LOGICAL_HEIGHT * 0.55;
@@ -2128,14 +2582,16 @@ export class Floor30Game {
       const ease = 1 - Math.pow(1 - t, 2);
       this.heliX = 660 + (padX - 660) * ease;
       this.heliYOffset = -110 * (1 - ease);
-    } else if (this.cutsceneTimer < 5.4) {
-      // 2. All recruited NPCs & player walk into helicopter cabin
+    } else if (this.cutsceneTimer < 5.6) {
+      // 2. All survivors (Floor 30 + Hotel Survivor Base) & player walk into helicopter cabin
       this.heliX = padX;
       this.heliYOffset = 0;
-      const recruited = state.npcs.filter((n) => n.recruited && n.alive);
-      for (const npc of recruited) {
+      const survivors = state.npcs.filter(
+        (n) => n.alive && (n.recruited || n.location === 'hotel_base')
+      );
+      for (const npc of survivors) {
         if (this.boardedIds.has(npc.id)) continue;
-        npc.x += 78 * dt;
+        npc.x += 92 * dt;
         if (npc.x >= padX - 4) {
           this.boardedIds.add(npc.id);
           npc.alive = false; // boarded into cabin visually (restored before ending eval!)

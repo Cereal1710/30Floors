@@ -10,7 +10,8 @@ export function drawPlayerSprite(
   moving: boolean,
   sneaking: boolean,
   attacking: boolean,
-  hurt: boolean
+  hurt: boolean,
+  headlampOn = false
 ): void {
   const px = Math.round(x);
   const py = Math.round(y);
@@ -27,36 +28,53 @@ export function drawPlayerSprite(
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.fillRect(-5, -1, 10, 2);
 
-  // Legs
+  // Legs (olive military cargo pants + dark combat boots)
   const stride = moving ? Math.round(Math.sin(animTime * (sneaking ? 5 : 12)) * 2) : 0;
-  ctx.fillStyle = hurt ? PALETTE.danger : '#2e2c47';
-  ctx.fillRect(-3 + stride, -7 + crouch, 2, 7 - crouch);
-  ctx.fillRect(1 - stride, -7 + crouch, 2, 7 - crouch);
+  ctx.fillStyle = hurt ? PALETTE.danger : '#3a4a35';
+  ctx.fillRect(-3 + stride, -7 + crouch, 2, 5 - crouch);
+  ctx.fillRect(1 - stride, -7 + crouch, 2, 5 - crouch);
+  ctx.fillStyle = '#141320';
+  ctx.fillRect(-3 + stride, -2, 3, 2);
+  ctx.fillRect(1 - stride, -2, 3, 2);
 
-  // Jacket / torso
-  ctx.fillStyle = hurt ? PALETTE.danger : PALETTE.wood;
+  // Military uniform jacket + tactical vest + belt
+  ctx.fillStyle = hurt ? PALETTE.danger : '#2d6a4f';
   ctx.fillRect(-4, -15 + crouch + bob, 8, 8);
-  ctx.fillStyle = PALETTE.woodLight;
-  ctx.fillRect(-2, -14 + crouch + bob, 4, 6);
+  ctx.fillStyle = '#1f4232';
+  ctx.fillRect(-3, -14 + crouch + bob, 6, 5); // tactical vest
+  ctx.fillStyle = '#141320';
+  ctx.fillRect(-4, -9 + crouch + bob, 8, 1); // belt
+  ctx.fillStyle = PALETTE.warmLight;
+  ctx.fillRect(0, -9 + crouch + bob, 2, 1); // brass belt buckle
 
   // Head
   ctx.fillStyle = '#f2d0b6';
   ctx.fillRect(-3, -22 + crouch + bob, 6, 7);
-  // Hair
-  ctx.fillStyle = PALETTE.bgDarkest;
-  ctx.fillRect(-3, -23 + crouch + bob, 6, 2);
+  // Military cap / helmet + visor + badge
+  ctx.fillStyle = '#2d6a4f';
+  ctx.fillRect(-4, -24 + crouch + bob, 8, 3);
+  ctx.fillStyle = '#141320';
+  ctx.fillRect(1, -22 + crouch + bob, 4, 1); // visor
+  ctx.fillStyle = PALETTE.warmLight;
+  ctx.fillRect(1, -24 + crouch + bob, 1, 1); // cap badge
+  if (headlampOn) {
+    ctx.fillStyle = PALETTE.warmLight;
+    ctx.fillRect(3, -24 + crouch + bob, 2, 2); // glowing headlamp on cap
+  }
   // Eye
   ctx.fillStyle = PALETTE.bgDarkest;
   ctx.fillRect(1, -20 + crouch + bob, 1, 2);
 
-  // Arm / weapon swing
-  ctx.fillStyle = PALETTE.woodLight;
+  // Arm (olive sleeve + glove) / weapon swing
+  ctx.fillStyle = '#2d6a4f';
   if (attacking) {
     ctx.fillRect(3, -15 + crouch + bob, 8, 2);
     ctx.fillStyle = PALETTE.textMain;
     ctx.fillRect(9, -17 + crouch + bob, 5, 2);
   } else {
-    ctx.fillRect(2, -14 + crouch + bob, 3, 5);
+    ctx.fillRect(2, -14 + crouch + bob, 3, 4);
+    ctx.fillStyle = '#f2d0b6';
+    ctx.fillRect(2, -10 + crouch + bob, 2, 1);
   }
 
   ctx.restore();
@@ -144,23 +162,50 @@ export function drawNpcSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  shirtColor: string = '#8d6e4a'
+  shirtColor: string = '#8d6e4a',
+  animTime = 0,
+  moving = false,
+  facing: -1 | 1 = 1
 ): void {
   const px = Math.round(x);
   const py = Math.round(y);
+  const stride = moving ? Math.sin(animTime * 11) * 2.5 : 0;
+  const bob = moving ? Math.abs(Math.cos(animTime * 11)) * 1.5 : Math.sin(animTime * 2.5) > 0.7 ? 0.5 : 0;
+  const by = Math.round(py - bob);
+
+  // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.fillRect(px - 5, py - 1, 10, 2);
-  // Legs
+
+  // Animated legs
+  ctx.fillStyle = '#38354f';
+  ctx.fillRect(px - 3 + Math.round(stride), py - 9, 3, 9);
   ctx.fillStyle = '#4a4766';
-  ctx.fillRect(px - 4, py - 9, 8, 9);
-  // Shirt
+  ctx.fillRect(px + 1 - Math.round(stride), py - 9, 3, 9);
+
+  // Torso / shirt
   ctx.fillStyle = shirtColor;
-  ctx.fillRect(px - 4, py - 16, 8, 7);
-  // Head & hair
+  ctx.fillRect(px - 4, by - 16, 8, 8);
+
+  // Swinging arm
   ctx.fillStyle = '#e8c4a8';
-  ctx.fillRect(px - 3, py - 22, 6, 6);
-  ctx.fillStyle = PALETTE.textSub;
-  ctx.fillRect(px - 3, py - 23, 6, 2);
+  ctx.fillRect(px + (facing > 0 ? 3 : -5), by - 14 + Math.round(stride * 0.6), 2, 5);
+
+  // Head
+  ctx.fillStyle = '#e8c4a8';
+  ctx.fillRect(px - 4, by - 23, 8, 7);
+  // Hair
+  ctx.fillStyle = '#252338';
+  ctx.fillRect(px - 4, by - 24, 8, 2);
+  ctx.fillRect(facing > 0 ? px - 4 : px + 2, by - 22, 2, 3);
+  // Eyes & mouth facing direction
+  ctx.fillStyle = '#0f0e17';
+  const eyeX1 = facing > 0 ? px - 1 : px - 3;
+  const eyeX2 = facing > 0 ? px + 2 : px;
+  ctx.fillRect(eyeX1, by - 20, 1, 2);
+  ctx.fillRect(eyeX2, by - 20, 1, 2);
+  ctx.fillStyle = '#b56565';
+  ctx.fillRect(facing > 0 ? px : px - 2, by - 17, 2, 1);
 }
 
 export function drawCorpseSprite(ctx: CanvasRenderingContext2D, x: number, y: number): void {
@@ -296,6 +341,16 @@ export function drawItemIcon(
       ctx.fillRect(px + 2, py + 8, 6, 3);
       ctx.fillRect(px + 7, py + 8, 4, 2);
       break;
+    case 'rifle':
+      ctx.fillStyle = PALETTE.wallLight;
+      ctx.fillRect(px + 2, py + 6, 12, 2);
+      ctx.fillStyle = PALETTE.detailLight;
+      ctx.fillRect(px + 5, py + 5, 5, 1);
+      ctx.fillStyle = PALETTE.wood;
+      ctx.fillRect(px + 2, py + 8, 4, 3);
+      ctx.fillStyle = PALETTE.bgDarkest;
+      ctx.fillRect(px + 8, py + 8, 2, 4);
+      break;
     case 'ammo_pistol':
       ctx.fillStyle = PALETTE.warmLight;
       ctx.fillRect(px + 4, py + 5, 2, 7);
@@ -313,6 +368,18 @@ export function drawItemIcon(
       ctx.fillStyle = PALETTE.warmLight;
       ctx.fillRect(px + 4, py + 10, 3, 2);
       ctx.fillRect(px + 9, py + 10, 3, 2);
+      break;
+    case 'ammo_rifle':
+      ctx.fillStyle = PALETTE.cleanWater;
+      ctx.fillRect(px + 3, py + 4, 2, 8);
+      ctx.fillRect(px + 6, py + 4, 2, 8);
+      ctx.fillRect(px + 9, py + 4, 2, 8);
+      ctx.fillRect(px + 12, py + 4, 2, 8);
+      ctx.fillStyle = PALETTE.warmLight;
+      ctx.fillRect(px + 3, py + 4, 2, 2);
+      ctx.fillRect(px + 6, py + 4, 2, 2);
+      ctx.fillRect(px + 9, py + 4, 2, 2);
+      ctx.fillRect(px + 12, py + 4, 2, 2);
       break;
     case 'nails':
       ctx.fillStyle = PALETTE.textSub;
@@ -350,6 +417,12 @@ export function drawItemIcon(
       ctx.fillRect(px + 3, py + 6, 8, 4);
       ctx.fillStyle = PALETTE.warmLight;
       ctx.fillRect(px + 11, py + 5, 2, 6);
+      break;
+    case 'headlamp':
+      ctx.fillStyle = PALETTE.moss;
+      ctx.fillRect(px + 2, py + 6, 10, 4);
+      ctx.fillStyle = PALETTE.warmLight;
+      ctx.fillRect(px + 10, py + 5, 4, 5);
       break;
     case 'battery':
       ctx.fillStyle = PALETTE.warning;

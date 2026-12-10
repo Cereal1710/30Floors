@@ -28,10 +28,11 @@ export function updateStatsContinuous(
     stats.stamina = Math.min(maxStam, stats.stamina + regenRate * mult * dt);
   }
 
-  if (state.player.flashlightOn && state.player.batteryCharge > 0) {
+  if ((state.player.flashlightOn || state.player.headlampOn) && state.player.batteryCharge > 0) {
     state.player.batteryCharge = Math.max(0, state.player.batteryCharge - 0.85 * dt);
     if (state.player.batteryCharge <= 0) {
       state.player.flashlightOn = false;
+      state.player.headlampOn = false;
     }
   }
 

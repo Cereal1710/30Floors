@@ -36,11 +36,12 @@ function canZombieSeePlayer(zombie: ZombieState, state: GameState, sightPx: numb
 
   const dx = state.player.x - zombie.x;
   const dist = Math.abs(dx);
-  const effectiveSight = state.player.flashlightOn
-    ? sightPx * 1.55
-    : state.player.sneaking
-      ? sightPx * 0.65
-      : sightPx;
+  const effectiveSight =
+    state.player.flashlightOn || state.player.headlampOn
+      ? sightPx * 1.55
+      : state.player.sneaking
+        ? sightPx * 0.65
+        : sightPx;
   if (dist > effectiveSight) return false;
 
   // Check closed door between zombie and player
@@ -58,6 +59,17 @@ function moveZombieAlong(
   dt: number,
   state: GameState
 ): void {
+  // Hotel room-confined zombies never leave their room or enter the hallway
+  if (zombie.confinedRoomId) {
+    const dx = targetX - zombie.x;
+    if (Math.abs(dx) < 2) return;
+    const dir: -1 | 1 = dx > 0 ? 1 : -1;
+    zombie.facing = dir;
+    const proposedX = zombie.x + dir * speed * dt;
+    zombie.x = Math.max(zombie.patrolMinX, Math.min(zombie.patrolMaxX, proposedX));
+    return;
+  }
+
   const startTile = Math.floor(zombie.x / TILE_SIZE);
   const goalTile = Math.floor(targetX / TILE_SIZE);
   const path = findTilePath(startTile, zombie.floor, goalTile, targetFloor);
@@ -143,19 +155,26 @@ export function updateZombies(
 
     const def = data.enemies[z.type];
     const floorDist = Math.abs(z.floor - state.player.floor);
+    const xDist = Math.abs(z.x - state.player.x);
 
-    // Distant zombie AI throttling (Section 13.5)
+    // Distant zombie AI throttling (Section 13.5 + cross-building optimization)
     z.aiAccum += dt;
-    const aiStep = floorDist >= 3 ? 0.65 : floorDist === 2 ? 0.32 : 0.08;
+    const aiStep =
+      xDist > 520 || floorDist >= 3 ? 0.65 : floorDist === 2 ? 0.32 : 0.08;
     const runAi = z.aiAccum >= aiStep;
     const stepDt = runAi ? z.aiAccum : 0;
     if (runAi) z.aiAccum = 0;
 
     if (!runAi) continue;
 
-    // Zombies cannot hear or chase into Floors 29 or 30
-    const rawHeard = state.player.floor <= ZOMBIE_MAX_FLOOR ? noise.heardBy(z, def.hearing) : null;
-    const heard = rawHeard && rawHeard.floor <= ZOMBIE_MAX_FLOOR ? rawHeard : null;
+    // Zombies cannot hear or chase into Floors 29 or 30, and main-building zombies ignore hotel
+    const isHotelZombie = z.building === 'hotel' || !!z.confinedRoomId;
+    const playerInSameZone = isHotelZombie
+      ? state.player.x >= FLOOR_TILES_WIDTH * TILE_SIZE
+      : state.player.x <= FLOOR_TILES_WIDTH * TILE_SIZE && state.player.floor <= ZOMBIE_MAX_FLOOR;
+    const rawHeard = playerInSameZone ? noise.heardBy(z, def.hearing) : null;
+    const heard =
+      rawHeard && (isHotelZombie || rawHeard.floor <= ZOMBIE_MAX_FLOOR) ? rawHeard : null;
     const sees = canZombieSeePlayer(z, state, def.sight);
     const seesNpc = sees ? null : findVisibleUnrecruitedNpc(z, state, def.sight);
     const pan = Math.max(-1, Math.min(1, (z.x - state.player.x) / 220));

@@ -185,6 +185,24 @@
     },
     "description": "Sức công phá cực mạnh (58 sát thương, xuyên 2 mục tiêu), cực kỳ ồn!"
   },
+  "rifle": {
+    "id": "rifle",
+    "name": "Súng trường",
+    "category": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": true,
+    "gun": {
+      "damage": 10,
+      "noise": 32,
+      "noiseRadius": 17,
+      "cooldown": 0.2,
+      "range": 230,
+      "ammoItem": "ammo_rifle",
+      "maxTargets": 1
+    },
+    "description": "Súng trường liên thanh (10 sát thương, hồi chiêu 0.2s/phát, dùng Đạn súng trường)."
+  },
   "ammo_pistol": {
     "id": "ammo_pistol",
     "name": "Đạn súng ngắn",
@@ -202,6 +220,15 @@
     "maxStack": 50,
     "twoHanded": false,
     "description": "Dùng cho Súng săn."
+  },
+  "ammo_rifle": {
+    "id": "ammo_rifle",
+    "name": "Đạn súng trường",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 30,
+    "twoHanded": false,
+    "description": "Dùng cho Súng trường (stack 30 viên)."
   },
   "nails": {
     "id": "nails",
@@ -256,6 +283,15 @@
     "maxStack": 1,
     "twoHanded": false,
     "description": "Soi sáng hành lang tối (phím F), tiêu tốn pin."
+  },
+  "headlamp": {
+    "id": "headlamp",
+    "name": "Đèn pin mũ",
+    "category": "tool",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "description": "Đèn gắn trên mũ quân nhân (lấy ở Quầy bảo vệ 101 Tầng 1). Nhấn [R] để bật/tắt."
   },
   "battery": {
     "id": "battery",
