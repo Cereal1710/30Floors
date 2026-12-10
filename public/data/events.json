@@ -1,0 +1,50 @@
+[
+  {
+    "id": "heavy_rain",
+    "title": "Mưa lớn",
+    "minDay": 2,
+    "chance": 0.22,
+    "effects": [{ "type": "rain" }],
+    "text": "Mưa trút xuống ban công. Nếu có xô hoặc chai rỗng, hãy đặt ra ban công để hứng nước!"
+  },
+  {
+    "id": "blackout",
+    "title": "Mất điện toàn tòa",
+    "minDay": 3,
+    "chance": 0.16,
+    "effects": [{ "type": "blackout" }],
+    "text": "Đèn hành lang tắt phụt. Cả tòa nhà chìm trong bóng tối, cần bật đèn pin khi di chuyển."
+  },
+  {
+    "id": "thunderstorm",
+    "title": "Bão sấm sét",
+    "minDay": 3,
+    "chance": 0.14,
+    "effects": [{ "type": "storm_mask" }],
+    "text": "Sấm rền vang át tiếng bước chân. Tiếng ồn hôm nay lan ngắn hơn 35%."
+  },
+  {
+    "id": "migration",
+    "title": "Đàn zombie di cư",
+    "minDay": 5,
+    "chance": 0.16,
+    "effects": [{ "type": "extra_zombies", "count": 3 }],
+    "text": "Tiếng gầm rú từ tầng dưới vang lên. Có thêm zombie tràn lên các tầng."
+  },
+  {
+    "id": "strange_knock",
+    "title": "Tiếng gõ cửa lạ",
+    "minDay": 4,
+    "chance": 0.18,
+    "effects": [{ "type": "door_gift" }],
+    "text": "Có người lén đặt trước cửa phòng bạn một túi đồ nhỏ rồi chạy mất."
+  },
+  {
+    "id": "calm_morning",
+    "title": "Buổi sáng yên tĩnh",
+    "minDay": 1,
+    "chance": 0.18,
+    "effects": [{ "type": "morale_boost", "amount": 5 }],
+    "text": "Ánh nắng hiếm hoi lọt qua khe cửa. Bạn cảm thấy vững tâm hơn đôi chút."
+  }
+]

@@ -1,0 +1,205 @@
+[
+  {
+    "id": "purify_boil",
+    "name": "Đun sôi nước",
+    "result": { "item": "water_clean", "count": 1 },
+    "inputs": [
+      { "item": "water_dirty", "count": 1, "consume": true },
+      { "item": "lighter", "count": 1, "consume": false },
+      { "item": "fuel", "count": 1, "consume": true }
+    ],
+    "station": "stove",
+    "time": 10,
+    "noise": 4
+  },
+  {
+    "id": "purify_tablet",
+    "name": "Khử trùng bằng viên",
+    "result": { "item": "water_clean", "count": 1 },
+    "inputs": [
+      { "item": "water_dirty", "count": 1, "consume": true },
+      { "item": "purify_tab", "count": 1, "consume": true }
+    ],
+    "station": "any",
+    "time": 2,
+    "noise": 0
+  },
+  {
+    "id": "purify_filter",
+    "name": "Lọc nước thô",
+    "result": { "item": "water_clean", "count": 1 },
+    "inputs": [
+      { "item": "water_dirty", "count": 1, "consume": true },
+      { "item": "cloth", "count": 1, "consume": true },
+      { "item": "charcoal", "count": 1, "consume": true }
+    ],
+    "station": "any",
+    "time": 15,
+    "noise": 2
+  },
+  {
+    "id": "craft_bandage",
+    "name": "Làm băng gạc",
+    "result": { "item": "bandage", "count": 1 },
+    "inputs": [
+      { "item": "cloth", "count": 2, "consume": true }
+    ],
+    "station": "any",
+    "time": 5,
+    "noise": 1
+  },
+  {
+    "id": "cook_meal",
+    "name": "Nấu suất ăn nóng",
+    "result": { "item": "cooked_meal", "count": 1 },
+    "inputs": [
+      { "item": "bread", "count": 1, "consume": true },
+      { "item": "lighter", "count": 1, "consume": false },
+      { "item": "fuel", "count": 1, "consume": true }
+    ],
+    "station": "stove",
+    "time": 12,
+    "noise": 5
+  },
+  {
+    "id": "craft_bell_trap",
+    "name": "Làm bẫy chuông",
+    "result": { "item": "bell_trap", "count": 1 },
+    "inputs": [
+      { "item": "rope", "count": 1, "consume": true },
+      { "item": "bottle_glass", "count": 1, "consume": true }
+    ],
+    "station": "any",
+    "time": 8,
+    "noise": 3
+  },
+  {
+    "id": "craft_decoy",
+    "name": "Chế loa nghi binh",
+    "result": { "item": "decoy_radio", "count": 1 },
+    "inputs": [
+      { "item": "battery", "count": 1, "consume": true },
+      { "item": "bottle_glass", "count": 1, "consume": true },
+      { "item": "nails", "count": 2, "consume": true }
+    ],
+    "station": "any",
+    "time": 10,
+    "noise": 4
+  },
+  {
+    "id": "craft_barricade_1",
+    "name": "Gia cố cửa cấp 1",
+    "result": { "doorUpgrade": 1 },
+    "inputs": [
+      { "item": "plank", "count": 1, "consume": true },
+      { "item": "nails", "count": 2, "consume": true }
+    ],
+    "station": "door",
+    "time": 15,
+    "noise": 10
+  },
+  {
+    "id": "craft_barricade_2",
+    "name": "Gia cố cửa cấp 2",
+    "result": { "doorUpgrade": 2 },
+    "inputs": [
+      { "item": "plank", "count": 2, "consume": true },
+      { "item": "nails", "count": 4, "consume": true },
+      { "item": "hammer", "count": 1, "consume": false }
+    ],
+    "station": "door",
+    "time": 20,
+    "noise": 12
+  },
+  {
+    "id": "craft_barricade_3",
+    "name": "Gia cố cửa cấp 3",
+    "result": { "doorUpgrade": 3 },
+    "inputs": [
+      { "item": "plank", "count": 3, "consume": true },
+      { "item": "nails", "count": 6, "consume": true },
+      { "item": "iron_bar", "count": 1, "consume": true },
+      { "item": "hammer", "count": 1, "consume": false }
+    ],
+    "station": "door",
+    "time": 25,
+    "noise": 14
+  },
+  {
+    "id": "craft_rain_basin",
+    "name": "Chế Chậu hứng mưa",
+    "result": { "item": "rain_basin", "count": 1 },
+    "inputs": [
+      { "item": "plank", "count": 1, "consume": true },
+      { "item": "nails", "count": 1, "consume": true }
+    ],
+    "station": "any",
+    "time": 8,
+    "noise": 3
+  },
+  {
+    "id": "build_rest_bed",
+    "name": "Xây 2 chỗ nghỉ NPC (T.30)",
+    "result": { "restBedUpgrade": 2 },
+    "inputs": [
+      { "item": "plank", "count": 1, "consume": true },
+      { "item": "nails", "count": 1, "consume": true }
+    ],
+    "station": "floor30",
+    "time": 10,
+    "noise": 5
+  },
+  {
+    "id": "craft_pistol",
+    "name": "Chế Súng ngắn 9mm",
+    "result": { "item": "pistol", "count": 1 },
+    "inputs": [
+      { "item": "iron_bar", "count": 1, "consume": true },
+      { "item": "nails", "count": 6, "consume": true },
+      { "item": "hammer", "count": 1, "consume": false }
+    ],
+    "station": "any",
+    "time": 25,
+    "noise": 12
+  },
+  {
+    "id": "craft_shotgun",
+    "name": "Chế Súng săn",
+    "result": { "item": "shotgun", "count": 1 },
+    "inputs": [
+      { "item": "iron_bar", "count": 2, "consume": true },
+      { "item": "plank", "count": 1, "consume": true },
+      { "item": "nails", "count": 6, "consume": true },
+      { "item": "hammer", "count": 1, "consume": false }
+    ],
+    "station": "any",
+    "time": 30,
+    "noise": 15
+  },
+  {
+    "id": "craft_ammo_pistol",
+    "name": "Chế Đạn súng ngắn x6",
+    "result": { "item": "ammo_pistol", "count": 6 },
+    "inputs": [
+      { "item": "nails", "count": 2, "consume": true },
+      { "item": "charcoal", "count": 1, "consume": true },
+      { "item": "fuel", "count": 1, "consume": true }
+    ],
+    "station": "stove",
+    "time": 10,
+    "noise": 4
+  },
+  {
+    "id": "craft_ammo_shotgun",
+    "name": "Chế Đạn súng săn x2",
+    "result": { "item": "ammo_shotgun", "count": 2 },
+    "inputs": [
+      { "item": "nails", "count": 4, "consume": true },
+      { "item": "charcoal", "count": 2, "consume": true },
+      { "item": "fuel", "count": 1, "consume": true }
+    ],
+    "station": "stove",
+    "time": 12,
+    "noise": 5
+  }
+]

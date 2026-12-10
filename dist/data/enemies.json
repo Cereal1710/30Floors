@@ -1,0 +1,35 @@
+{
+  "shambler": {
+    "id": "shambler",
+    "name": "Xác lang thang",
+    "hp": 50,
+    "speed": 26,
+    "hearing": 140,
+    "sight": 68,
+    "attack": { "damage": 10, "rate": 1.2, "range": 22 },
+    "loseTrackSeconds": 6,
+    "color": "#6a994e"
+  },
+  "runner": {
+    "id": "runner",
+    "name": "Kẻ chạy",
+    "hp": 30,
+    "speed": 58,
+    "hearing": 140,
+    "sight": 145,
+    "attack": { "damage": 8, "rate": 0.8, "range": 22 },
+    "loseTrackSeconds": 4,
+    "color": "#e63946"
+  },
+  "blind": {
+    "id": "blind",
+    "name": "Ác quỷ mù",
+    "hp": 70,
+    "speed": 38,
+    "hearing": 230,
+    "sight": 0,
+    "attack": { "damage": 14, "rate": 1.5, "range": 24 },
+    "loseTrackSeconds": 8,
+    "color": "#b8b5d1"
+  }
+}

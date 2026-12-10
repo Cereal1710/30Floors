@@ -1,0 +1,61 @@
+{
+  "kitchen": [
+    { "item": "canned_food", "weight": 42, "min": 1, "max": 3 },
+    { "item": "bread", "weight": 26, "min": 1, "max": 2 },
+    { "item": "water_dirty", "weight": 28, "min": 2, "max": 3 },
+    { "item": "water_clean", "weight": 18, "min": 1, "max": 2 },
+    { "item": "bottle_glass", "weight": 20, "min": 1, "max": 2 },
+    { "item": "knife", "weight": 10, "min": 1, "max": 1 },
+    { "item": "pan", "weight": 8, "min": 1, "max": 1 },
+    { "item": "lighter", "weight": 12, "min": 1, "max": 1 },
+    { "item": "charcoal", "weight": 22, "min": 2, "max": 4 }
+  ],
+  "bedroom": [
+    { "item": "cloth", "weight": 38, "min": 2, "max": 4 },
+    { "item": "book", "weight": 20, "min": 1, "max": 1 },
+    { "item": "battery", "weight": 24, "min": 1, "max": 3 },
+    { "item": "flashlight", "weight": 9, "min": 1, "max": 1 },
+    { "item": "painkiller", "weight": 14, "min": 1, "max": 2 },
+    { "item": "music_box", "weight": 6, "min": 1, "max": 1 },
+    { "item": "bat", "weight": 7, "min": 1, "max": 1 },
+    { "item": "ammo_pistol", "weight": 14, "min": 3, "max": 7 },
+    { "item": "bottle_empty", "weight": 22, "min": 1, "max": 3 }
+  ],
+  "bathroom": [
+    { "item": "bandage", "weight": 34, "min": 1, "max": 3 },
+    { "item": "water_dirty", "weight": 32, "min": 2, "max": 3 },
+    { "item": "purify_tab", "weight": 18, "min": 1, "max": 3 },
+    { "item": "cloth", "weight": 28, "min": 2, "max": 4 },
+    { "item": "antibiotic", "weight": 10, "min": 1, "max": 2 },
+    { "item": "painkiller", "weight": 14, "min": 1, "max": 2 },
+    { "item": "bucket", "weight": 10, "min": 1, "max": 1 }
+  ],
+  "utility": [
+    { "item": "nails", "weight": 44, "min": 4, "max": 10 },
+    { "item": "plank", "weight": 40, "min": 2, "max": 4 },
+    { "item": "fuel", "weight": 30, "min": 2, "max": 4 },
+    { "item": "hammer", "weight": 14, "min": 1, "max": 1 },
+    { "item": "rope", "weight": 20, "min": 1, "max": 2 },
+    { "item": "iron_bar", "weight": 20, "min": 1, "max": 3 },
+    { "item": "battery", "weight": 22, "min": 1, "max": 3 },
+    { "item": "bolt_cutter", "weight": 12, "min": 1, "max": 1 },
+    { "item": "ammo_pistol", "weight": 16, "min": 4, "max": 8 },
+    { "item": "pistol", "weight": 5, "min": 1, "max": 1 },
+    { "item": "charcoal", "weight": 24, "min": 2, "max": 5 }
+  ],
+  "locked_vault": [
+    { "item": "canned_food", "weight": 35, "min": 2, "max": 4 },
+    { "item": "water_clean", "weight": 30, "min": 2, "max": 4 },
+    { "item": "antibiotic", "weight": 20, "min": 1, "max": 2 },
+    { "item": "purify_tab", "weight": 22, "min": 2, "max": 4 },
+    { "item": "iron_bar", "weight": 24, "min": 2, "max": 4 },
+    { "item": "plank", "weight": 24, "min": 2, "max": 5 },
+    { "item": "nails", "weight": 26, "min": 6, "max": 12 },
+    { "item": "fuel", "weight": 26, "min": 2, "max": 4 },
+    { "item": "radio", "weight": 14, "min": 1, "max": 1 },
+    { "item": "pistol", "weight": 14, "min": 1, "max": 1 },
+    { "item": "ammo_pistol", "weight": 26, "min": 5, "max": 12 },
+    { "item": "shotgun", "weight": 10, "min": 1, "max": 1 },
+    { "item": "ammo_shotgun", "weight": 18, "min": 3, "max": 6 }
+  ]
+}

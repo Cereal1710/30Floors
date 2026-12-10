@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tầng 30 — Floor 30</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #0f0e17;
+        color: #f2f0ff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      #game-wrapper {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        padding: 6px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      #game-canvas {
+        width: min(98vw, calc((100vh - 38px) * 16 / 9));
+        height: auto;
+        aspect-ratio: 16 / 9;
+        border: 2px solid #4a4766;
+        background: #0f0e17;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+        cursor: crosshair;
+      }
+      #controls-hint {
+        font-size: 11px;
+        line-height: 1.2;
+        color: #b8b5d1;
+        text-align: center;
+        opacity: 0.85;
+      }
+      kbd {
+        background: #2e2c47;
+        border: 1px solid #4a4766;
+        border-radius: 3px;
+        padding: 1px 5px;
+        color: #f2f0ff;
+        font-size: 11px;
+      }
+      #account-btn {
+        position: fixed;
+        bottom: 8px;
+        left: 10px;
+        z-index: 30;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(27, 26, 42, 0.94);
+        color: #f2f0ff;
+        border: 1px solid #ffd166;
+        border-radius: 4px;
+        font-family: inherit;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      }
+      #account-btn:hover {
+        background: #4a4766;
+      }
+      #account-btn.logged-in {
+        border-color: #72f1b8;
+      }
+      #account-btn.logged-in::after {
+        content: '';
+        position: absolute;
+        bottom: 3px;
+        right: 3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #72f1b8;
+        border: 1px solid #1b1a2a;
+      }
+      #account-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(15, 14, 23, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      #account-modal-backdrop.open {
+        display: flex;
+      }
+      #account-modal {
+        width: 380px;
+        max-width: 94vw;
+        background: #1b1a2a;
+        border: 2px solid #ffd166;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+      }
+      #account-modal h3 {
+        margin: 0;
+        font-size: 14px;
+        color: #ffd166;
+      }
+      #account-modal p,
+      #account-status {
+        margin: 0;
+        font-size: 12px;
+        color: #b8b5d1;
+        line-height: 1.4;
+      }
+      .acc-btn {
+        background: #2e2c47;
+        color: #f2f0ff;
+        border: 1px solid #7b789c;
+        padding: 8px 10px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+        text-align: center;
+      }
+      .acc-btn:hover {
+        background: #4a4766;
+        border-color: #ffd166;
+      }
+      .acc-btn.primary {
+        background: #2d6a4f;
+        border-color: #74c69d;
+      }
+      .acc-btn.danger {
+        border-color: #e63946;
+        color: #ffb4ba;
+      }
+      .acc-input {
+        width: 100%;
+        padding: 7px 9px;
+        background: #0f0e17;
+        color: #f2f0ff;
+        border: 1px solid #4a4766;
+        font-family: inherit;
+        font-size: 12px;
+        user-select: text;
+      }
+      .acc-row {
+        display: flex;
+        gap: 8px;
+      }
+      .acc-row > * {
+        flex: 1;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-BqKNml5U.js"></script>
+  </head>
+  <body>
+    <button id="account-btn" type="button" title="Đăng nhập / Tài khoản" aria-label="Đăng nhập / Tài khoản">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"></path>
+      </svg>
+    </button>
+    <div id="account-modal-backdrop" role="dialog" aria-modal="true">
+      <div id="account-modal">
+        <h3>TÀI KHOẢN & LƯU PHIÊN CHƠI</h3>
+        <div id="account-body"></div>
+        <p id="account-status"></p>
+        <button id="account-close" class="acc-btn" type="button">Đóng</button>
+      </div>
+    </div>
+    <div id="game-wrapper">
+      <canvas id="game-canvas" width="480" height="270"></canvas>
+      <div id="controls-hint">
+        <kbd>A/D</kbd> Di chuyển · <kbd>W/S</kbd> Cầu thang · <kbd>Shift</kbd> Rón rén ·
+        <kbd>Space</kbd> Chạy · <kbd>E</kbd> Mở cửa / Tương tác · <kbd>F</kbd> Đèn pin / Mở rương / Lục phòng ·
+        <kbd>Q</kbd> Dùng đồ / Cứu NPC · <kbd>1-8</kbd> Chọn ô · <kbd>Tab</kbd> Túi & Chế tạo ·
+        <kbd>Click</kbd> Đánh/Ném · <kbd>~</kbd> Debug
+      </div>
+    </div>
+  </body>
+</html>

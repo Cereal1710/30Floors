@@ -1,0 +1,372 @@
+{
+  "canned_food": {
+    "id": "canned_food",
+    "name": "Đồ hộp",
+    "category": "food",
+    "stackable": true,
+    "maxStack": 5,
+    "use": { "food": 25 },
+    "spoilDays": null,
+    "twoHanded": false,
+    "description": "Thực phẩm đóng hộp, giữ được lâu. +25 Thức ăn."
+  },
+  "bread": {
+    "id": "bread",
+    "name": "Bánh mì",
+    "category": "food",
+    "stackable": true,
+    "maxStack": 4,
+    "use": { "food": 20 },
+    "spoilDays": 3,
+    "twoHanded": false,
+    "description": "Đồ ăn tươi (+20 Thức ăn). Hỏng sau 3 ngày."
+  },
+  "cooked_meal": {
+    "id": "cooked_meal",
+    "name": "Suất ăn nóng",
+    "category": "food",
+    "stackable": true,
+    "maxStack": 3,
+    "use": { "food": 40, "morale": 6 },
+    "spoilDays": 2,
+    "twoHanded": false,
+    "description": "Bữa ăn nấu chín ấm bụng (+40 Thức ăn, +6 Tinh thần). Hỏng sau 2 ngày."
+  },
+  "water_dirty": {
+    "id": "water_dirty",
+    "name": "Nước bẩn",
+    "category": "water",
+    "stackable": true,
+    "maxStack": 4,
+    "use": { "water": 20, "health": -15, "infectChance": 0.35 },
+    "purifiable": true,
+    "twoHanded": false,
+    "description": "Nước chưa xử lý (+20 Nước, -15 Máu, dễ nhiễm bệnh). Nên đun sôi hoặc lọc."
+  },
+  "water_clean": {
+    "id": "water_clean",
+    "name": "Nước sạch",
+    "category": "water",
+    "stackable": true,
+    "maxStack": 5,
+    "use": { "water": 28 },
+    "twoHanded": false,
+    "description": "Nước đã xử lý an toàn. +28 Nước."
+  },
+  "bottle_empty": {
+    "id": "bottle_empty",
+    "name": "Chai rỗng",
+    "category": "container",
+    "stackable": true,
+    "maxStack": 4,
+    "twoHanded": false,
+    "description": "Dùng hứng 1 đơn vị nước mưa khi đặt ở ban công."
+  },
+  "bucket": {
+    "id": "bucket",
+    "name": "Xô nhựa",
+    "category": "container",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": true,
+    "description": "Đặt ở ban công khi trời mưa để hứng 3 đơn vị nước."
+  },
+  "rain_basin": {
+    "id": "rain_basin",
+    "name": "Chậu hứng mưa",
+    "category": "defense",
+    "stackable": true,
+    "maxStack": 4,
+    "twoHanded": false,
+    "description": "Đặt trên sân thượng để hứng nước mưa tự động, sau đó đun bằng nồi nung."
+  },
+  "purify_tab": {
+    "id": "purify_tab",
+    "name": "Viên khử trùng",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 6,
+    "twoHanded": false,
+    "description": "Làm sạch nhanh nước bẩn mà không tạo tiếng ồn."
+  },
+  "bandage": {
+    "id": "bandage",
+    "name": "Băng gạc",
+    "category": "medical",
+    "stackable": true,
+    "maxStack": 5,
+    "use": { "health": 20 },
+    "twoHanded": false,
+    "description": "Cầm máu và băng bó vết thương. +20 Sức khỏe."
+  },
+  "painkiller": {
+    "id": "painkiller",
+    "name": "Thuốc giảm đau",
+    "category": "medical",
+    "stackable": true,
+    "maxStack": 4,
+    "use": { "health": 10, "stamina": 25 },
+    "twoHanded": false,
+    "description": "Giảm đau tạm thời. +10 Sức khỏe, +25 Thể lực."
+  },
+  "antibiotic": {
+    "id": "antibiotic",
+    "name": "Kháng sinh",
+    "category": "medical",
+    "stackable": true,
+    "maxStack": 3,
+    "use": { "health": 15, "cureInfection": true },
+    "twoHanded": false,
+    "description": "Chữa khỏi nhiễm trùng và hồi +15 Sức khỏe."
+  },
+  "knife": {
+    "id": "knife",
+    "name": "Dao bếp",
+    "category": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "weapon": { "damage": 15, "noise": 6, "cooldown": 0.45, "range": 24 },
+    "description": "Vũ khí cận chiến nhẹ, sát thương 15, ít gây ồn."
+  },
+  "bat": {
+    "id": "bat",
+    "name": "Gậy bóng chày",
+    "category": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": true,
+    "weapon": { "damage": 25, "noise": 15, "cooldown": 0.75, "range": 30 },
+    "description": "Đánh mạnh (25 sát thương) nhưng phát tiếng ồn lớn."
+  },
+  "pan": {
+    "id": "pan",
+    "name": "Chảo gang",
+    "category": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "weapon": { "damage": 18, "noise": 14, "cooldown": 0.65, "range": 26 },
+    "description": "Vừa nấu ăn vừa tự vệ (18 sát thương, ồn trung bình-cao)."
+  },
+  "pistol": {
+    "id": "pistol",
+    "name": "Súng ngắn 9mm",
+    "category": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "gun": {
+      "damage": 38,
+      "noise": 38,
+      "noiseRadius": 18,
+      "cooldown": 0.45,
+      "range": 210,
+      "ammoItem": "ammo_pistol",
+      "maxTargets": 1
+    },
+    "description": "Bắn tầm xa (38 sát thương, dùng Đạn súng ngắn). Tiếng nổ lớn thu hút zombie!"
+  },
+  "shotgun": {
+    "id": "shotgun",
+    "name": "Súng săn",
+    "category": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": true,
+    "gun": {
+      "damage": 58,
+      "noise": 62,
+      "noiseRadius": 25,
+      "cooldown": 0.95,
+      "range": 155,
+      "ammoItem": "ammo_shotgun",
+      "maxTargets": 2
+    },
+    "description": "Sức công phá cực mạnh (58 sát thương, xuyên 2 mục tiêu), cực kỳ ồn!"
+  },
+  "ammo_pistol": {
+    "id": "ammo_pistol",
+    "name": "Đạn súng ngắn",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 99,
+    "twoHanded": false,
+    "description": "Dùng cho Súng ngắn 9mm."
+  },
+  "ammo_shotgun": {
+    "id": "ammo_shotgun",
+    "name": "Đạn súng săn",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 50,
+    "twoHanded": false,
+    "description": "Dùng cho Súng săn."
+  },
+  "nails": {
+    "id": "nails",
+    "name": "Đinh",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 20,
+    "twoHanded": false,
+    "description": "Dùng để gia cố hoặc sửa cửa căn hộ."
+  },
+  "plank": {
+    "id": "plank",
+    "name": "Ván gỗ",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 10,
+    "twoHanded": false,
+    "description": "Dùng đóng gia cố cửa phòng và sửa chữa."
+  },
+  "iron_bar": {
+    "id": "iron_bar",
+    "name": "Thanh sắt",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 4,
+    "twoHanded": false,
+    "description": "Vật liệu hiếm để gia cố cửa lên cấp độ 3."
+  },
+  "hammer": {
+    "id": "hammer",
+    "name": "Búa",
+    "category": "tool",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "description": "Cần để đóng ván gia cố cửa, giảm ồn khi sửa."
+  },
+  "bolt_cutter": {
+    "id": "bolt_cutter",
+    "name": "Kìm cộng lực",
+    "category": "tool",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": true,
+    "description": "Mở khóa các căn hộ hoặc phòng kỹ thuật bị khóa."
+  },
+  "flashlight": {
+    "id": "flashlight",
+    "name": "Đèn pin",
+    "category": "tool",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "description": "Soi sáng hành lang tối (phím F), tiêu tốn pin."
+  },
+  "battery": {
+    "id": "battery",
+    "name": "Pin",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 8,
+    "use": { "rechargeBattery": 50 },
+    "twoHanded": false,
+    "description": "Nạp thêm 50% năng lượng cho đèn pin và radio."
+  },
+  "radio": {
+    "id": "radio",
+    "name": "Radio",
+    "category": "tool",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "description": "Nghe tin cứu hộ, hoặc đặt phát tín hiệu trên mái."
+  },
+  "lighter": {
+    "id": "lighter",
+    "name": "Bật lửa",
+    "category": "tool",
+    "stackable": false,
+    "maxStack": 1,
+    "twoHanded": false,
+    "description": "Dùng nhóm bếp đun nước và nấu đồ ăn."
+  },
+  "fuel": {
+    "id": "fuel",
+    "name": "Nhiên liệu",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 6,
+    "twoHanded": false,
+    "description": "Cồn/xăng dùng cho bếp đun nước và nấu ăn."
+  },
+  "book": {
+    "id": "book",
+    "name": "Sách cũ",
+    "category": "morale",
+    "stackable": true,
+    "maxStack": 3,
+    "use": { "morale": 12 },
+    "twoHanded": false,
+    "description": "Đọc để bình tĩnh lại. +12 Tinh thần."
+  },
+  "music_box": {
+    "id": "music_box",
+    "name": "Hộp nhạc",
+    "category": "morale",
+    "stackable": false,
+    "maxStack": 1,
+    "use": { "morale": 16, "noise": 8 },
+    "twoHanded": false,
+    "description": "Giai điệu nhẹ nhàng (+16 Tinh thần), nhưng phát tiếng ồn nhẹ."
+  },
+  "bottle_glass": {
+    "id": "bottle_glass",
+    "name": "Chai thủy tinh",
+    "category": "throwable",
+    "stackable": true,
+    "maxStack": 4,
+    "twoHanded": false,
+    "description": "Click chuột để ném đánh lạc hướng zombie (gây ồn lớn tại điểm rơi)."
+  },
+  "cloth": {
+    "id": "cloth",
+    "name": "Vải sạch",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 8,
+    "twoHanded": false,
+    "description": "Chế tạo băng gạc hoặc bộ lọc nước thô."
+  },
+  "charcoal": {
+    "id": "charcoal",
+    "name": "Than",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 6,
+    "twoHanded": false,
+    "description": "Kết hợp với vải để lọc nước bẩn."
+  },
+  "rope": {
+    "id": "rope",
+    "name": "Dây thừng",
+    "category": "material",
+    "stackable": true,
+    "maxStack": 3,
+    "twoHanded": false,
+    "description": "Chế bẫy chuông cảnh báo hoặc dùng hỗ trợ thoát hiểm."
+  },
+  "bell_trap": {
+    "id": "bell_trap",
+    "name": "Bẫy chuông",
+    "category": "defense",
+    "stackable": true,
+    "maxStack": 2,
+    "use": { "installTrap": true },
+    "twoHanded": false,
+    "description": "Đặt trước cửa nhà để giảm sát thương zombie ban đêm."
+  },
+  "decoy_radio": {
+    "id": "decoy_radio",
+    "name": "Loa nghi binh",
+    "category": "throwable",
+    "stackable": true,
+    "maxStack": 2,
+    "twoHanded": false,
+    "description": "Ném ra xa để phát tiếng lớn liên tục, kéo zombie rời đi."
+  }
+}
