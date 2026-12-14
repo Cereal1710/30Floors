@@ -79,7 +79,7 @@ function getSkyColors(clock: number): { top: string; bottom: string; nightFactor
 export function renderWorld(
   ctx: CanvasRenderingContext2D,
   state: GameState,
-  noise: NoiseSystem,
+  _noise: NoiseSystem,
   decoys: ThrownDecoy[],
   tracers: BulletTracer[],
   particles: Particle[],
@@ -986,16 +986,6 @@ export function renderWorld(
     ctx.restore();
   }
 
-  // Noise rings
-  for (const ring of noise.rings) {
-    const t = ring.age / ring.duration;
-    const r = Math.max(4, ring.maxRadius * t);
-    ctx.strokeStyle = ring.color;
-    ctx.globalAlpha = Math.max(0, (1 - t) * 0.7);
-    ctx.beginPath();
-    ctx.arc(Math.round(ring.x), Math.round(ring.y), Math.round(r), 0, Math.PI * 2);
-    ctx.stroke();
-  }
   ctx.globalAlpha = 1;
 
   // Darkness + Flashlight Cone Overlay
